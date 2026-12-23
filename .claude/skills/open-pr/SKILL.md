@@ -49,3 +49,4 @@ Good: `fix(hosting): keep nights under their dates`. Bad: `updates`, `WIP`. One 
 2. Show the title, description, branch and target. Wait for a yes.
 3. Push the branch, then `gh pr create --base <target> --title … --body-file …`. Use `--draft` if anything is unfinished, and say what.
 4. Read the GitHub checks and fix what fails.
+5. Suggest `/pr-loop <number>`, which reviews and fixes until it is ready to merge. The person types it.

@@ -25,15 +25,16 @@ Two services: `apps/web` (Next.js: UI, sign-in) and `apps/api` (FastAPI: all bus
 
 ## Skills
 
-| When                                           | Skill                             |
-| ---------------------------------------------- | --------------------------------- |
-| Planning anything                              | `visual-plan`                     |
-| Any visual change, or a missing colour or icon | `design-system`: **stop and ask** |
-| Adding a shared component or story             | `add-ui-component`                |
-| Branch, commit, self-review, open a PR         | `open-pr`                         |
-| Reviewing someone's change                     | `review-pr`                       |
-| Behaviour, conditions, limits or flags changed | `update-feature-map`              |
-| Something surprised you                        | `record-issue`                    |
+| When                                           | Skill                                  |
+| ---------------------------------------------- | -------------------------------------- |
+| Planning anything                              | `visual-plan`                          |
+| Any visual change, or a missing colour or icon | `design-system`: **stop and ask**      |
+| Adding a shared component or story             | `add-ui-component`                     |
+| Branch, commit, self-review, open a PR         | `open-pr`                              |
+| Reviewing someone's change                     | `review-pr`                            |
+| Review and fix until ready to merge            | `/pr-loop <number>`, typed by a person |
+| Behaviour, conditions, limits or flags changed | `update-feature-map`                   |
+| Something surprised you                        | `record-issue`                         |
 
 A hook tidies and checks changed files when Claude finishes. Fix what it hands back.
 
@@ -52,7 +53,8 @@ A hook tidies and checks changed files when Claude finishes. Fix what it hands b
 - **Links in UI components:** pass `linkAs={AppLink}`, so moving between pages stays instant.
 - **User tokens:** call `getUserApi()` per request. Never store a token in a shared client.
 - **Never log or commit** secrets, tokens, emails or addresses.
-- **Ask a person first** before committing, pushing, deploying, or deleting data.
+- **Ask a person first** before committing, pushing, deploying, or deleting data. One exception:
+  `/pr-loop`, typed by a person, may commit and push to that one pull request's branch. Merging still asks.
 
 ## Things that will surprise you
 
