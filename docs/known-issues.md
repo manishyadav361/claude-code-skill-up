@@ -37,6 +37,8 @@ Surprises we have already met, so nobody meets them twice. Add one with the `rec
 
 **Browser tests use old code.** Playwright uses servers that are already running, including `pnpm dev`. Stop them before `pnpm e2e`. **Guard:** none on your computer; GitHub always starts fresh.
 
+**`pnpm dev` stops with "task is missing in memory".** A bug inside Next.js's bundler, seen after files appeared and vanished quickly. Start it again. **Guard:** none.
+
 **A picture of a whole page cuts off the map.** Take one screen at a time. **Guard:** the picture tool in the `open-pr` skill does this.
 
 **Requests in the sample data have run out.** They last until the evening after seeding. `pnpm db:reset` makes new ones, and removes local changes. **Guard:** none.
