@@ -1,0 +1,20 @@
+name: tarry
+services:
+  db:
+    build: ./infra/postgres
+    environment:
+      POSTGRES_USER: tarry
+      POSTGRES_PASSWORD: tarry_local_only
+      POSTGRES_DB: tarry
+    ports:
+      # 55432 avoids clashing with a Postgres already running on the host.
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tarry -d tarry"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db-data:

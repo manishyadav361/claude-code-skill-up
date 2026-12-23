@@ -155,3 +155,19 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Tarry
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+next-env.d.ts
+test-results/
+playwright-report/
+.vercel/
+.DS_Store
+storybook-static/
+.data/
+.pr/
+.claude/settings.local.json

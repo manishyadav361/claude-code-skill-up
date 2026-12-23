@@ -1,0 +1,8 @@
+<!-- @dsCard group="Feedback" height=80 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap">
+<style>body{margin:0;padding:24px;background:var(--surface-page);color:var(--text-primary);font-family:var(--font-body)}#root{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;max-width:620px}</style>
+<div id="root"></div>
+<script>
+var h=React.createElement,T=window.Tarry;
+ReactDOM.createRoot(document.getElementById("root")).render(h(React.Fragment,null,h(T.StatusLabel,{tone:"caution"},"Request"),h(T.StatusLabel,{tone:"success"},"Confirmed"),h(T.StatusLabel,{tone:"info"},"Staying now"),h(T.StatusLabel,null,"Completed"),h(T.StatusLabel,{tone:"danger"},"Cancelled")));
+</script>

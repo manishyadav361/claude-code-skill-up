@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!packages/api-client/src",
+      "!packages/api-client/openapi.json",
+      "!packages/ui/design",
+      "!packages/ui/src/themes",
+      "!**/.next",
+      "!**/.venv",
+      "!**/.import_linter_cache",
+      "!**/.pytest_cache",
+      "!**/.ruff_cache",
+      "!**/storybook-static",
+      "!.claude/launch.json",
+      "!**/test-results",
+      "!**/playwright-report",
+      "!**/next-env.d.ts"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "css": { "parser": { "tailwindDirectives": true } }
+}
