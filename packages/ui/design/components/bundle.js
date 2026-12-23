@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"Tarry","components":[{"name":"Button"},{"name":"FilterButton"},{"name":"Field"},{"name":"SearchBar"},{"name":"StayCard"},{"name":"MapPin"},{"name":"PriceSummary"},{"name":"StatusLabel"},{"name":"Notice"},{"name":"Rating"},{"name":"Icon"}]} */
+/* @ds-bundle: {"format":4,"namespace":"Tarry","components":[{"name":"Button"},{"name":"FilterButton"},{"name":"Field"},{"name":"SearchBar"},{"name":"StayCard"},{"name":"MapPin"},{"name":"PriceSummary"},{"name":"StatusLabel"},{"name":"Notice"},{"name":"Rating"},{"name":"Icon"},{"name":"PhotoCarousel"}]} */
 (function () {
   var React = window.React;
   var h = React.createElement;
@@ -74,5 +74,54 @@
   function Notice(p) {
     return h("div", { className: cx("ty-notice", "ty-notice--" + (p.tone || "info")), role: "status" }, h(Icon, { name: p.icon || "check", size: 20 }), h("div", null, h("strong", null, p.title), p.children && h("span", null, p.children)));
   }
-  window.Tarry = { Button: Button, FilterButton: FilterButton, Field: Field, SearchBar: SearchBar, StayCard: StayCard, MapPin: MapPin, PriceSummary: PriceSummary, StatusLabel: StatusLabel, Notice: Notice, Rating: Rating, Icon: Icon };
+  /* photos: "source|description" separated by ";" */
+  function PhotoCarousel(p) {
+    var photos = String(p.photos || "").split(";").filter(Boolean).map(function (l) { return l.split("|"); });
+    var last = photos.length - 1;
+    var root = React.useRef(null), drag = React.useRef(null);
+    var pair = React.useState(Math.min(p.start || 0, last)), at = pair[0], setAt = pair[1];
+    var first = Math.max(0, Math.min(last - 4, at - 2));
+    function shift(px) { root.current.style.setProperty("--drag", px + "px"); }
+    function hold(on) { root.current.toggleAttribute("data-dragging", on); }
+    function go(to) {
+      if (to >= 0 && to <= last) return setAt(to);
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      hold(true); shift(to < 0 ? 24 : -24); root.current.offsetWidth; hold(false); shift(0);
+    }
+    function down(e) {
+      if (last < 1 || e.button || e.target.closest("button,a")) return;
+      var track = root.current.firstChild, box = root.current.getBoundingClientRect();
+      var from = track.getBoundingClientRect().left - box.left + at * (box.width + 8);
+      drag.current = { x: e.clientX, from: from, seen: e.clientX, time: e.timeStamp, speed: 0, width: box.width };
+      hold(true); shift(from); root.current.setPointerCapture(e.pointerId);
+    }
+    function move(e) {
+      var d = drag.current; if (!d) return;
+      var px = d.from + e.clientX - d.x, end = (px > 0 && at === 0) || (px < 0 && at === last);
+      if (e.timeStamp > d.time) { d.speed = 0.7 * (e.clientX - d.seen) / (e.timeStamp - d.time) + 0.3 * d.speed; d.seen = e.clientX; d.time = e.timeStamp; }
+      shift(end ? px * 0.35 : px);
+    }
+    function up(e) {
+      var d = drag.current; if (!d) return;
+      drag.current = null; hold(false); shift(0);
+      var moved = e.clientX - d.x, speed = e.timeStamp - d.time < 80 ? d.speed : 0;
+      var push = Math.abs(speed) > 0.35 ? speed : Math.abs(moved) > d.width * 0.3 ? moved : 0;
+      if (e.type === "pointerup" && push) setAt(Math.max(0, Math.min(last, at - Math.sign(push))));
+    }
+    function key(e) { var by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by && last > 0) { e.preventDefault(); go(at + by); } }
+    function arrow(side, name, icon, to) {
+      return h("button", { type: "button", className: "ty-carousel__arrow ty-carousel__arrow--" + side, "aria-label": name, "aria-disabled": to < 0 || to > last, onClick: function () { go(to); } }, h(Icon, { name: icon, size: 20 }));
+    }
+    return h("section", { ref: root, className: cx("ty-carousel", last < 1 && "ty-carousel--single"), style: Object.assign({ "--at": at, "--first": first, "--count": photos.length }, p.style), "aria-roledescription": "carousel", "aria-label": p.label, tabIndex: last > 0 ? 0 : undefined, onKeyDown: key, onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up },
+      h("div", { className: "ty-carousel__track" }, photos.map(function (l, i) { return h("div", { key: i, className: "ty-carousel__slide", inert: i === at ? undefined : "" }, h("img", { src: l[0], alt: l[1] || "", draggable: false })); })),
+      last > 0 && arrow("previous", "Previous photo", "left", at - 1),
+      last > 0 && arrow("next", "Next photo", "right", at + 1),
+      last > 0 && h("div", { className: "ty-carousel__dots" }, h("div", { className: "ty-carousel__window" }, h("div", { className: "ty-carousel__strip" }, photos.map(function (l, i) {
+        var edge = (i === first && first > 0) || (i === first + 4 && first + 4 < last);
+        return h("button", { key: i, type: "button", className: "ty-carousel__dot", "aria-label": "Show photo " + (i + 1), "aria-current": i === at, "data-edge": edge && i !== at ? "" : undefined, tabIndex: i < first || i > first + 4 ? -1 : undefined, onClick: function () { go(i); } });
+      })))),
+      p.children && h("div", { className: "ty-carousel__action" }, p.children),
+      last > 0 && h("p", { className: "ty-carousel__status", "aria-live": "polite" }, "Photo " + (at + 1) + " of " + photos.length));
+  }
+  window.Tarry = { Button: Button, FilterButton: FilterButton, Field: Field, SearchBar: SearchBar, StayCard: StayCard, MapPin: MapPin, PriceSummary: PriceSummary, StatusLabel: StatusLabel, Notice: Notice, Rating: Rating, Icon: Icon, PhotoCarousel: PhotoCarousel };
 })();
