@@ -25,6 +25,7 @@
     "check:api-types": "uv run --directory apps/api pyright",
     "check:api-tests": "uv run --directory apps/api pytest -q",
     "check:design": "node scripts/check-design.mjs",
+    "check:patterns": "node scripts/check-patterns.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "e2e": "pnpm --filter @tarry/web build && pnpm --filter @tarry/web exec playwright test",
     "tokens:build": "pnpm --filter @tarry/ui tokens:build",
