@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@import "@tarry/ui/styles.css";
+@import "@tarry/ui/tailwind.css";
+
+:root {
+  /* next/font serves the typeface from our own domain, under a generated name. */
+  --font-body: var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--surface-page);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}

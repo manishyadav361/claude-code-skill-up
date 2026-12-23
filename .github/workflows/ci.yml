@@ -1,0 +1,42 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [static, api, contract, stories, e2e]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true }
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --frozen --directory apps/api
+      - if: matrix.task == 'static'
+        run: pnpm run "/^check:(lint|web-types|web-tests|ui-types|ui-tests|api-lint|api-types|docs|tokens)$/" && git diff --exit-code packages/ui/src/themes
+      - if: matrix.task == 'stories'
+        run: pnpm --filter @tarry/ui exec playwright install --with-deps chromium && pnpm storybook:test
+      - if: matrix.task == 'contract'
+        run: pnpm api:generate && git diff --exit-code packages/api-client
+      - if: matrix.task == 'api' || matrix.task == 'e2e'
+        run: pnpm setup:env && pnpm db:up && pnpm db:migrate
+      - if: matrix.task == 'api'
+        run: pnpm check:api-tests
+      - if: matrix.task == 'e2e'
+        run: pnpm --filter @tarry/web exec playwright install --with-deps chromium && pnpm db:seed && pnpm e2e
+      - if: failure() && matrix.task == 'e2e'
+        uses: actions/upload-artifact@v4
+        with: { name: playwright, path: apps/web/test-results }
