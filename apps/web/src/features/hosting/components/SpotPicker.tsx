@@ -56,7 +56,7 @@ export function SpotPicker({ spot }: SpotPickerProps): ReactElement {
           </p>
         ) : (
           <span className="pointer-events-none absolute bottom-1/2 left-1/2 flex -translate-x-1/2 flex-col items-center">
-            <span className="grid size-10 place-items-center rounded-full bg-action-primary text-action-on-primary shadow-raised">
+            <span className="grid size-10 place-items-center rounded-full bg-action-primary text-action-on-primary shadow-(--shadow-raised)">
               <Icon name="home" />
             </span>
             <span className="h-3 w-0.5 bg-action-primary" />
