@@ -119,8 +119,10 @@ export function blockers(pr) {
   if (pr.reviewedHead !== pr.head) left.push("The latest commit has not been reviewed");
   if (pr.outside > 0) left.push(`${pr.outside} problems in the last review's summary`);
   for (const thread of pr.threads) {
-    if (thread.isResolved) continue;
-    if (thread.isClaude && thread.severity !== "could") left.push(`Open: ${thread.key}`);
+    // Someone may reply after Claude resolved its own thread. People's resolved threads are done.
+    if (thread.isResolved && !thread.isClaude) continue;
+    if (thread.isClaude && !thread.isResolved && thread.severity !== "could")
+      left.push(`Open: ${thread.key}`);
     if (!thread.isAnswered) left.push(`Unanswered comment: ${thread.id}`);
   }
   for (const name of pr.changesRequestedBy) left.push(`${name} asked for changes`);
@@ -199,6 +201,15 @@ export function readLastReview(reviews, me) {
   const last = reviews.findLast(({ user, body }) => user?.login === me && REVIEW_MARK.test(body));
   const [, reviewedHead, outside] = last?.body.match(REVIEW_MARK) ?? [];
   return { reviewedHead, outside: Number(outside ?? 0), lastReview: last?.body };
+}
+
+/** Threads are read up to a comment's id, the general conversation up to a time. */
+export function checkSeen(command, seen) {
+  const shape = command === "reply" ? /^\d+$/ : /^\d{4}-\d\d-\d\dT[\d:]+Z$/;
+  if (!shape.test(seen ?? "")) {
+    const kind = command === "reply" ? "the thread's id" : "the conversation's time";
+    throw new Error(`Give --seen, ${kind} from status`);
+  }
 }
 
 export function checkResolvable({ isClaude, isAnswered }) {
@@ -324,7 +335,7 @@ function main() {
     console.log(JSON.stringify({ ...shown, outside: outside.length, waiting, returned }, null, 2));
   } else if (command === "reply" || command === "answer") {
     if (!values.body || SECRET.test(values.body)) throw new Error("Give a reply without secrets");
-    if (!/^[\w:-]+$/.test(values.seen ?? "")) throw new Error("Give --seen, from status");
+    checkSeen(command, values.seen);
     const body = `**Claude:** ${values.body}\n\n<!-- tarry-review seen=${values.seen} -->`;
     const path =
       command === "reply"

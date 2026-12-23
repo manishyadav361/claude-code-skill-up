@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   blockers,
   checkResolvable,
+  checkSeen,
   commentableLines,
   describeConversation,
   describeThreads,
@@ -147,6 +148,7 @@ test("each unmet condition blocks the merge", () => {
     { threads: [claudeThread] },
     { threads: [{ id: "T2", isClaude: false, isResolved: false }] },
     { threads: [{ ...claudeThread, severity: "could", isAnswered: false }] },
+    { threads: [{ ...claudeThread, isResolved: true, isAnswered: false }] },
     { outside: 1 },
     { changesRequestedBy: ["asha"] },
     { unanswered: [{ author: "asha", text: "Wait for me" }] },
@@ -253,4 +255,18 @@ test("the newest review's count of outside problems is read back", () => {
   assert.equal(last.reviewedHead, "b".repeat(40));
   assert.equal(last.outside, 1);
   assert.match(last.lastReview, /key=owner-check/);
+});
+
+test("a thread someone else began and resolved does not block", () => {
+  const theirs = { id: "T2", isClaude: false, isResolved: true, isAnswered: false };
+  assert.deepEqual(blockers({ ...ready, threads: [theirs] }), []);
+});
+
+test("each kind of reply takes only its own marker", () => {
+  const time = "2026-12-23T16:33:37Z";
+  assert.doesNotThrow(() => checkSeen("reply", "5035483009"));
+  assert.doesNotThrow(() => checkSeen("answer", time));
+  assert.throws(() => checkSeen("reply", time), /--seen/);
+  assert.throws(() => checkSeen("answer", "5035483009"), /--seen/);
+  assert.throws(() => checkSeen("answer", undefined), /--seen/);
 });
