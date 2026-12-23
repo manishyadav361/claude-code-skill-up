@@ -273,6 +273,17 @@ async def test_the_public_point_ignores_small_corrections(
     assert problem["code"] == "too_far"
 
 
+async def test_changing_only_the_name_keeps_everything_else(
+    client: httpx.AsyncClient, act_as: Act
+) -> None:
+    act_as(HOST)
+    path = f"/hosting/homes/{LAKE_HOUSE}"
+    before = await call(client, "GET", path)
+    await call(client, "PATCH", path, {"title": "House by the quiet lake"})
+    after = await call(client, "GET", path)
+    assert after == before | {"title": "House by the quiet lake"}
+
+
 async def test_a_listed_home_keeps_what_guests_need(client: httpx.AsyncClient, act_as: Act) -> None:
     act_as(HOST)
     path = f"/hosting/homes/{LAKE_HOUSE}"

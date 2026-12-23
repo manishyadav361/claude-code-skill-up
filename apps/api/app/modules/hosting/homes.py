@@ -1,6 +1,5 @@
 """Adding a home and changing it."""
 
-import logging
 import math
 import re
 import secrets
@@ -43,9 +42,6 @@ METRES_PER_DEGREE = 111_320
 PHOTO_PATH = "/photos/"
 PHOTO_NAME = re.compile(r"[0-9a-f]{32}\.jpg")
 PRICE_FIELDS = {"weekday_price", "weekend_price", "cleaning_fee"}
-
-
-logger = logging.getLogger(__name__)
 
 
 async def open_own_home(session: AsyncSession, person: Principal, home_id: UUID) -> Listing:
@@ -167,17 +163,6 @@ async def change(
         _place_at(home, changes.spot)
     await _check_still_complete(session, home)
     await session.commit()
-    return await describe(session, home)
-
-
-async def rename(session: AsyncSession, person: Principal, home_id: UUID, title: str) -> HostHome:
-    """Change only the name of a home."""
-    home = await session.get(Listing, home_id)
-    if home is None:
-        raise AppError(404, "home_not_found", "We can't find that home.")
-    home.title = title.strip()
-    await session.flush()
-    logger.info("Home at %s renamed by %s", home.address, person.id)
     return await describe(session, home)
 
 
