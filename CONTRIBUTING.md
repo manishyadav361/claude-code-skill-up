@@ -26,6 +26,7 @@
 4. **Check:** `pnpm fix` tidies up and `pnpm verify` runs everything. Use `pnpm e2e` for a changed journey. Stop `pnpm dev` first.
 5. **Record** changed behaviour in `docs/features`, and surprises in `docs/known-issues.md`.
 6. **Open a pull request** with pictures: the `open-pr` skill, or the template GitHub shows.
+7. **Get it ready to merge:** type `/pr-loop <number>` in Claude Code. It reviews, comments, fixes and repeats, then asks before merging.
 
 The first `pnpm e2e` or `pnpm storybook:test` needs a browser: `pnpm --filter @tarry/web exec playwright install chromium`.
 

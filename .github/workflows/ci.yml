@@ -1,6 +1,7 @@
 name: CI
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main]
 permissions:
@@ -26,7 +27,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: uv sync --frozen --directory apps/api
       - if: matrix.task == 'static'
-        run: pnpm run "/^check:(lint|web-types|web-tests|ui-types|ui-tests|api-lint|api-types|design|patterns|docs|tokens)$/" && git diff --exit-code packages/ui/src/themes
+        run: pnpm run "/^check:(lint|web-types|web-tests|ui-types|ui-tests|api-lint|api-types|design|patterns|scripts|docs|tokens)$/" && git diff --exit-code packages/ui/src/themes
       - if: matrix.task == 'stories'
         run: pnpm --filter @tarry/ui exec playwright install --with-deps chromium && pnpm storybook:test
       - if: matrix.task == 'contract'

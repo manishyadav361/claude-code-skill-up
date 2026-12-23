@@ -1,0 +1,295 @@
+// The exact parts of the review loop, through GitHub's own `gh` tool. See the pr-loop skill.
+//   status <pr>                                            what is left before merging
+//   post <pr> --head <commit> --findings <file> [--dry-run] one review, comments on their lines
+//   reply <pr> <thread> --body <text>                      answer a comment
+//   resolve <pr> <thread>                                  close one of Claude's own comments
+//   merge <pr> --head <commit> [--method merge]            only after a person says yes
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+
+const EXPECTED_CHECKS = ["static", "api", "contract", "stories", "e2e"];
+const LABELS = { must: "Must fix", should: "Should fix", could: "Could improve" };
+const MARK = /<!-- tarry-review key=([a-z0-9-]+) severity=(must|should|could) -->\s*$/;
+const REPLY_MARK = "<!-- tarry-review reply -->";
+const REVIEW_MARK = /<!-- tarry-review head=([0-9a-f]{40}) outside=(\d+) -->\s*$/;
+const SECRET = /gh[pousr]_\w{20}|github_pat_|AKIA[0-9A-Z]{16}|PRIVATE KEY|\bsk-[\w-]{20}/;
+
+/** The lines of the new version that GitHub accepts a comment on. */
+export function commentableLines(diff) {
+  const files = new Map();
+  let lines;
+  let next = 0;
+  let oldLeft = 0;
+  let newLeft = 0;
+  for (const text of diff.split("\n")) {
+    if (oldLeft > 0 || newLeft > 0) {
+      if (text.startsWith("\\")) continue;
+      if (!text.startsWith("+")) oldLeft -= 1;
+      if (!text.startsWith("-")) {
+        newLeft -= 1;
+        lines?.add(next);
+        next += 1;
+      }
+      continue;
+    }
+    if (text.startsWith("+++ ")) {
+      const path = text
+        .slice(4)
+        .replace(/^"?b\//, "")
+        .replace(/"?\t?$/, "");
+      lines = path === "/dev/null" ? undefined : new Set();
+      if (lines) files.set(path, lines);
+    }
+    const hunk = text.match(/^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/);
+    if (hunk) {
+      oldLeft = Number(hunk[1] ?? 1);
+      next = Number(hunk[2]);
+      newLeft = Number(hunk[3] ?? 1);
+    }
+  }
+  return files;
+}
+
+function checkFinding({ key, severity, file, line, title, body }) {
+  if (!/^[a-z0-9-]+$/.test(key ?? ""))
+    throw new Error(`Use a short key such as owner-check: ${key}`);
+  if (!Object.hasOwn(LABELS, severity)) throw new Error(`Unknown severity in ${key}: ${severity}`);
+  if (!file || !Number.isInteger(line) || !title || !body)
+    throw new Error(`${key} needs a file, line, title and body`);
+  if (SECRET.test(title + body)) throw new Error(`${key} quotes a secret. Tell the person in chat`);
+}
+
+/** Sorts findings into line comments, summary items and ones already being discussed. */
+export function planReview(findings, diff, threads) {
+  const lines = commentableLines(diff);
+  const plan = { comments: [], outside: [], waiting: [], returned: [] };
+  const seen = new Set();
+  for (const finding of findings) {
+    checkFinding(finding);
+    const { key, severity, file, line, title, body } = finding;
+    if (seen.has(key)) throw new Error(`${key} is listed twice`);
+    seen.add(key);
+    const earlier = threads.filter((thread) => thread.isClaude && thread.key === key);
+    if (earlier.some((thread) => !thread.isResolved)) {
+      plan.waiting.push(key);
+      continue;
+    }
+    if (earlier.length > 0) plan.returned.push(key);
+    if (lines.get(file)?.has(line)) {
+      const mark = `<!-- tarry-review key=${key} severity=${severity} -->`;
+      const text = `**Claude review: ${LABELS[severity]}.** ${title}\n\n${body}\n\n${mark}`;
+      plan.comments.push({ path: file, line, side: "RIGHT", body: text });
+    } else {
+      plan.outside.push(finding);
+    }
+  }
+  return plan;
+}
+
+export function summarizeChecks(runs, expected = EXPECTED_CHECKS) {
+  const problems = [];
+  const states = expected.map((task) => {
+    const run = runs.find(({ name }) => name === `check (${task})`);
+    let state = "passed";
+    if (!run) state = "missing";
+    else if (run.status !== "completed") state = "running";
+    else if (run.conclusion !== "success") state = "failed";
+    if (state !== "passed") problems.push(`${task}: ${state}`);
+    return state;
+  });
+  const state = ["failed", "missing", "running"].find((name) => states.includes(name)) ?? "passed";
+  return { state, problems };
+}
+
+/** Everything that stands between a pull request and merging. */
+export function blockers(pr) {
+  const left = [];
+  if (pr.state !== "open") left.push(`The pull request is ${pr.state}`);
+  if (pr.draft) left.push("It is still a draft");
+  if (pr.behind > 0) left.push(`It is ${pr.behind} commits behind its base`);
+  if (pr.mergeable === false) left.push("It conflicts with its base");
+  if (pr.mergeable === null) left.push("GitHub is still working out whether it can merge");
+  if (pr.checks.state !== "passed") left.push(`Checks: ${pr.checks.problems.join(", ")}`);
+  if (pr.reviewedHead !== pr.head) left.push("The latest commit has not been reviewed");
+  if (pr.outside > 0) left.push(`${pr.outside} problems in the last review's summary`);
+  for (const thread of pr.threads) {
+    if (thread.isResolved) continue;
+    if (thread.isClaude && thread.severity !== "could") left.push(`Open: ${thread.key}`);
+    if (!thread.isClaude && !thread.isAnswered) left.push(`Unanswered comment: ${thread.id}`);
+  }
+  return left;
+}
+
+const run = (args, input) =>
+  execFileSync("gh", args, {
+    encoding: "utf8",
+    input,
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+const api = (path, method = "GET", body) =>
+  JSON.parse(
+    run(
+      ["api", path, "--method", method, ...(body ? ["--input", "-"] : [])],
+      body && JSON.stringify(body),
+    ),
+  );
+const pages = (path) => JSON.parse(run(["api", path, "--paginate", "--slurp"])).flat();
+
+const THREADS = `query($owner: String!, $repo: String!, $number: Int!) {
+  viewer { login }
+  repository(owner: $owner, name: $repo) { pullRequest(number: $number) {
+    reviewThreads(first: 100) { pageInfo { hasNextPage } nodes {
+      id isResolved path line
+      first: comments(first: 1) { nodes { databaseId body author { login } } }
+      last: comments(last: 1) { nodes { body author { login } } }
+    } } } } }`;
+
+function readThreads(repo, number) {
+  const [owner, name] = repo.split("/");
+  const variables = { owner, repo: name, number };
+  const { data } = api("graphql", "POST", { query: THREADS, variables });
+  const { nodes, pageInfo } = data.repository.pullRequest.reviewThreads;
+  if (pageInfo.hasNextPage) throw new Error("Over 100 comment threads. Look at this one by hand");
+  const me = data.viewer.login;
+  const threads = nodes.map((thread) => {
+    const [first] = thread.first.nodes;
+    const [last] = thread.last.nodes;
+    // Anyone can copy the hidden mark, so the author has to match too.
+    const mark = first.author?.login === me ? first.body.match(MARK) : null;
+    return {
+      id: thread.id,
+      commentId: first.databaseId,
+      isClaude: mark !== null,
+      key: mark?.[1],
+      severity: mark?.[2],
+      isResolved: thread.isResolved,
+      isAnswered: last.author?.login === me && last.body.trimEnd().endsWith(REPLY_MARK),
+      where: `${thread.path}:${thread.line ?? "older line"}`,
+      author: first.author?.login ?? "deleted account",
+      text: first.body,
+    };
+  });
+  return { me, threads };
+}
+
+function readPr(number) {
+  const repo = JSON.parse(run(["repo", "view", "--json", "nameWithOwner"])).nameWithOwner;
+  const pr = api(`repos/${repo}/pulls/${number}`);
+  const { me, threads } = readThreads(repo, number);
+  const mark = pages(`repos/${repo}/pulls/${number}/reviews?per_page=100`)
+    .filter(({ user }) => user?.login === me)
+    .map(({ body }) => body.match(REVIEW_MARK))
+    .findLast(Boolean);
+  const runs = api(`repos/${repo}/commits/${pr.head.sha}/check-runs?per_page=100`).check_runs;
+  const newest = runs
+    .filter(({ app }) => app.slug === "github-actions")
+    .sort((a, b) => b.id - a.id);
+  return {
+    repo,
+    number,
+    title: pr.title,
+    state: pr.merged ? "merged" : pr.state,
+    draft: pr.draft,
+    fromFork: pr.head.repo?.full_name !== repo,
+    branch: pr.head.ref,
+    base: pr.base.ref,
+    head: pr.head.sha,
+    behind: api(`repos/${repo}/compare/${encodeURIComponent(pr.base.ref)}...${pr.head.sha}`)
+      .behind_by,
+    mergeable: pr.mergeable,
+    checks: summarizeChecks(newest),
+    reviewedHead: mark?.[1],
+    outside: Number(mark?.[2] ?? 0),
+    threads,
+  };
+}
+
+function reviewBody(pr, plan, total) {
+  const urgent = plan.outside.filter(({ severity }) => severity !== "could").length;
+  const items = plan.outside.map(
+    ({ severity, file, line, title, body }) =>
+      `- **${LABELS[severity]}.** ${title} (\`${file}:${line}\`)\n  ${body}`,
+  );
+  return [
+    `**Claude review** of ${pr.head.slice(0, 7)}: ${total === 0 ? "no problems found." : `${total} to look at.`}`,
+    ...(items.length > 0 ? ["Outside the changed lines:", items.join("\n")] : []),
+    `<!-- tarry-review head=${pr.head} outside=${urgent} -->`,
+  ].join("\n\n");
+}
+
+function main() {
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: {
+      head: { type: "string" },
+      findings: { type: "string" },
+      body: { type: "string" },
+      method: { type: "string", default: "squash" },
+      "dry-run": { type: "boolean", default: false },
+    },
+  });
+  const [command, prText, threadId] = positionals;
+  const number = Number(prText);
+  if (!Number.isInteger(number) || number < 1) throw new Error("Give the pull request's number");
+  const pr = readPr(number);
+  const sameHead = () => {
+    if (values.head !== pr.head) throw new Error(`The latest commit is ${pr.head}. Look again`);
+  };
+  const thread = () => {
+    const found = pr.threads.find(({ id }) => id === threadId);
+    if (!found) throw new Error(`No thread ${threadId} on this pull request`);
+    return found;
+  };
+
+  if (command === "status") {
+    console.log(JSON.stringify({ ...pr, blockers: blockers(pr) }, null, 2));
+  } else if (command === "post") {
+    sameHead();
+    const findings = JSON.parse(readFileSync(values.findings, "utf8"));
+    const plan = planReview(findings, run(["pr", "diff", prText]), pr.threads);
+    const body = reviewBody(pr, plan, findings.length);
+    if (!values["dry-run"]) {
+      const review = { commit_id: pr.head, event: "COMMENT", body, comments: plan.comments };
+      api(`repos/${pr.repo}/pulls/${number}/reviews`, "POST", review);
+    }
+    const { comments, outside, waiting, returned } = plan;
+    const shown = values["dry-run"] ? { body, comments } : { posted: comments.length };
+    console.log(JSON.stringify({ ...shown, outside: outside.length, waiting, returned }, null, 2));
+  } else if (command === "reply") {
+    if (!values.body || SECRET.test(values.body)) throw new Error("Give a reply without secrets");
+    const body = `**Claude:** ${values.body}\n\n${REPLY_MARK}`;
+    api(`repos/${pr.repo}/pulls/${number}/comments/${thread().commentId}/replies`, "POST", {
+      body,
+    });
+    console.log("Replied");
+  } else if (command === "resolve") {
+    if (!thread().isClaude) throw new Error("A person wrote this comment, so they resolve it");
+    const query = `mutation($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }`;
+    api("graphql", "POST", { query, variables: { id: threadId } });
+    console.log("Resolved");
+  } else if (command === "merge") {
+    sameHead();
+    if (!["squash", "merge"].includes(values.method)) throw new Error("Use squash or merge");
+    const left = blockers(pr);
+    if (left.length > 0) throw new Error(`Not ready:\n- ${left.join("\n- ")}`);
+    const merged = api(`repos/${pr.repo}/pulls/${number}/merge`, "PUT", {
+      sha: pr.head,
+      merge_method: values.method,
+    });
+    console.log(`Merged as ${merged.sha}`);
+  } else {
+    throw new Error("Use status, post, reply, resolve or merge");
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error.stderr || error.message);
+    process.exit(1);
+  }
+}
