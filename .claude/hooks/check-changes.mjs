@@ -27,7 +27,7 @@ function check(files) {
     const { status, stdout, stderr, error } = run(command, args, cwd);
     if (status !== 0) problems.push(error ? `${command}: ${error.message}` : stdout + stderr);
   };
-  const web = files.filter((file) => /\.(m?[jt]sx?|cjs|css|jsonc?)$/.test(file));
+  const web = files.filter((file) => /\.(m?[jt]sx?|cjs|css|jsonc?|md)$/.test(file));
   if (web.length > 0) {
     const quiet = ["--no-errors-on-unmatched", "--files-ignore-unknown=true", "--colors=off"];
     const fix = isCommit ? [] : ["--write"];
@@ -45,6 +45,9 @@ function check(files) {
   }
   if (files.some((file) => /^(apps\/web|packages\/ui)\//.test(file))) {
     attempt(process.execPath, ["scripts/check-design.mjs"]);
+  }
+  if (web.length > 0 || python.length > 0) {
+    attempt(process.execPath, ["scripts/check-patterns.mjs"]);
   }
   return problems.join("\n").trim().slice(0, 8000);
 }
