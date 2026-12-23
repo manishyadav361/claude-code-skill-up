@@ -27,6 +27,10 @@ Surprises we have already met, so nobody meets them twice. Add one with the `rec
 
 **A style does nothing.** Tailwind ignores a class it doesn't know, such as `shadow-raised`. Use `shadow-(--shadow-raised)`. **Guard:** `pnpm check:design`.
 
+**Dragging works only on the first photo.** A sliding row is as wide as one photo, so once it moves, the pointer is no longer over it. Listen on the frame around it. **Guard:** `carousel.flag.spec.ts`.
+
+**Lazy photos load anyway.** Browsers fetch `loading="lazy"` images well before they show, so a phone fetched a home's whole set. Leave far photos out of the page until they are needed. **Guard:** `carousel.flag.spec.ts`.
+
 **Gaps appear around commas in prices.** Our typeface has wide fixed-width figures. Don't use `tabular-nums`. **Guard:** `pnpm check:patterns`.
 
 ## Tests and tools

@@ -20,6 +20,7 @@ interface Tokens {
   spacing: { tokens: Token[] };
   radius: { tokens: Token[] };
   shadow: { tokens: Token[] };
+  spring: { tokens: Token[] };
 }
 
 const root = new URL("..", import.meta.url);
@@ -95,7 +96,7 @@ const toCss = (value: string) => value.replace(/^\{(.+)\}$/, "var(--$1)");
 const line = (token: Token, theme = firstTheme) =>
   `  --${token.name}: ${toCss(valueIn(token, theme))};`;
 const themed = [...tokens.color.tokens, ...tokens.shadow.tokens];
-const shared = [...tokens.spacing.tokens, ...tokens.radius.tokens];
+const shared = [...tokens.spacing.tokens, ...tokens.radius.tokens, ...tokens.spring.tokens];
 const styles = tokens.type.groups.flatMap((group) =>
   group.styles.map((style) => ({ ...style, family: group.family })),
 );

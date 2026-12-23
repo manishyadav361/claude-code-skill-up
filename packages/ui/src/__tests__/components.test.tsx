@@ -9,6 +9,7 @@ import {
   Icon,
   MapPin,
   Notice,
+  PhotoCarousel,
   PriceSummary,
   Rating,
   SearchBar,
@@ -174,4 +175,68 @@ test("a notice is announced", () => {
 test("a status label shows its word", () => {
   render(<StatusLabel tone="success">Confirmed</StatusLabel>);
   expect(screen.getByText("Confirmed")).toBeInTheDocument();
+});
+
+function renderPhotos(count: number) {
+  render(
+    <PhotoCarousel
+      label="Photos of Lake house"
+      count={count}
+      renderPhoto={(index) => <img src={`/${index}.jpg`} alt={`Room ${index + 1}`} />}
+    />,
+  );
+}
+
+test("a carousel moves with its arrows, dots and the arrow keys", async () => {
+  renderPhotos(6);
+  await userEvent.click(screen.getByRole("button", { name: "Next photo" }));
+  expect(screen.getByText("Photo 2 of 6")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Show photo 5" }));
+  expect(screen.getByRole("button", { name: "Show photo 5" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await userEvent.keyboard("{ArrowLeft}");
+  expect(screen.getByText("Photo 4 of 6")).toBeInTheDocument();
+});
+
+test("a carousel stops at both ends", async () => {
+  renderPhotos(2);
+  const previous = screen.getByRole("button", { name: "Previous photo" });
+  const next = screen.getByRole("button", { name: "Next photo" });
+  expect(previous).toHaveAttribute("aria-disabled", "true");
+  await userEvent.click(previous);
+  expect(screen.getByText("Photo 1 of 2")).toBeInTheDocument();
+  await userEvent.click(next);
+  await userEvent.click(next);
+  expect(screen.getByText("Photo 2 of 2")).toBeInTheDocument();
+  expect(next).toHaveAttribute("aria-disabled", "true");
+});
+
+test("a carousel keeps hidden photos out of reach and loads only the next one early", async () => {
+  renderPhotos(4);
+  expect(screen.getByAltText("Room 1").closest("[inert]")).toBeNull();
+  expect(screen.getByAltText("Room 2").closest("[inert]")).not.toBeNull();
+  expect(screen.queryByAltText("Room 3")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Next photo" }));
+  expect(screen.getByAltText("Room 3")).toBeInTheDocument();
+  expect(screen.queryByAltText("Room 4")).not.toBeInTheDocument();
+});
+
+test("a carousel of 20 photos keeps five dots in reach", async () => {
+  renderPhotos(20);
+  const reachable = () =>
+    screen
+      .getAllByRole("button", { name: /Show photo/ })
+      .filter((dot) => dot.tabIndex === 0)
+      .map((dot) => dot.getAttribute("aria-label"));
+  expect(reachable()).toEqual([1, 2, 3, 4, 5].map((number) => `Show photo ${number}`));
+  await userEvent.click(screen.getByRole("button", { name: "Show photo 5" }));
+  expect(reachable()).toEqual([3, 4, 5, 6, 7].map((number) => `Show photo ${number}`));
+});
+
+test("a carousel with one photo has no controls", () => {
+  renderPhotos(1);
+  expect(screen.getByRole("img", { name: "Room 1" })).toBeInTheDocument();
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });

@@ -6,6 +6,7 @@ const schema = z.object({
   API_URL: z.url(),
   DATABASE_URL: z.url(),
   BETTER_AUTH_SECRET: z.string().min(32, "Run `pnpm setup:env` to create one"),
+  ENABLE_IMAGE_CAROUSEL: z.stringbool().default(false),
 });
 
 export type Env = z.infer<typeof schema>;

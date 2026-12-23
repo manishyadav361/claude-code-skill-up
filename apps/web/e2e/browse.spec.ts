@@ -81,6 +81,14 @@ test("a mistyped home address says so", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "We can't find that page" })).toBeVisible();
 });
 
+test("with the carousel flag off, a home shows its photo grid", async ({ page }) => {
+  await page.goto("/search?place=kumarakom");
+  await page.getByRole("link", { name: "Lake house with a private deck" }).click();
+  await page.getByRole("button", { name: /^All \d+ photos$/ }).click();
+  await expect(page.getByRole("dialog", { name: "All photos" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show photo 2" })).toHaveCount(0);
+});
+
 for (const scheme of ["light", "dark"] as const) {
   test(`browsing pages are accessible in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });

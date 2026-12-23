@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { type ReactElement, Suspense } from "react";
 import {
   BookingPanel,
+  HomeCarousel,
   HomeFacts,
   LocationMap,
   PhotoGrid,
@@ -14,6 +15,7 @@ import {
 import { getHome, getQuote, getTaken } from "@/features/home/server";
 import { SearchForm } from "@/features/search";
 import { getPlaces, parseSearch, type RawParams } from "@/features/search/server";
+import { readFlags } from "@/lib/flags";
 import { SiteHeader } from "@/shared/components/SiteHeader";
 
 interface HomePageProps {
@@ -54,7 +56,11 @@ async function Home({ params, searchParams }: HomePageProps): Promise<ReactEleme
           <Rating value={home.rating} count={home.review_count} />
           {home.place}, {home.region}
         </p>
-        <PhotoGrid photos={home.photos} />
+        {readFlags().enableImageCarousel ? (
+          <HomeCarousel key={home.id} title={home.title} photos={home.photos} />
+        ) : (
+          <PhotoGrid photos={home.photos} />
+        )}
         <div className="mt-8 grid items-start gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="order-last divide-y divide-border-subtle *:py-8 *:first:pt-0 lg:order-first">
             <HomeFacts home={home} />
