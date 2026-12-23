@@ -16,7 +16,9 @@ for (const theme of themes) {
     test(`${id} is accessible in ${theme}`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
-      await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=theme:${theme}`);
+      // Storybook's own accessibility scan would collide with this one on a slow computer.
+      const globals = `theme:${theme};a11y.manual:!true`;
+      await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=${globals}`);
       await expect(page.locator("#storybook-root > *").first()).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const { violations } = await new AxeBuilder({ page })
