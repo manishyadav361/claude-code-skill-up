@@ -9,8 +9,10 @@ Two services: `apps/web` (Next.js: UI, sign-in) and `apps/api` (FastAPI: all bus
 
 | Need                                  | Run                   |
 | ------------------------------------- | --------------------- |
+| Set up a fresh clone                  | `pnpm bootstrap`      |
 | Everything locally                    | `pnpm dev`            |
 | All checks, in parallel               | `pnpm verify`         |
+| Fix style                             | `pnpm fix`            |
 | Browser tests                         | `pnpm e2e`            |
 | After changing any API model or route | `pnpm api:generate`   |
 | After changing the design copy        | `pnpm tokens:build`   |
@@ -20,6 +22,20 @@ Two services: `apps/web` (Next.js: UI, sign-in) and `apps/api` (FastAPI: all bus
 | Load 100 sample users and 300 homes   | `pnpm db:seed`        |
 | Start the sample data again (local)   | `pnpm db:reset`       |
 | End old holds and requests            | `pnpm jobs:daily`     |
+
+## Skills
+
+| When                                           | Skill                             |
+| ---------------------------------------------- | --------------------------------- |
+| Planning anything                              | `visual-plan`                     |
+| Any visual change, or a missing colour or icon | `design-system`: **stop and ask** |
+| Adding a shared component or story             | `add-ui-component`                |
+| Branch, commit, self-review, open a PR         | `open-pr`                         |
+| Reviewing someone's change                     | `review-pr`                       |
+| Behaviour, conditions, limits or flags changed | `update-feature-map`              |
+| Something surprised you                        | `record-issue`                    |
+
+A hook tidies and checks changed files when Claude finishes. Fix what it hands back.
 
 ## Rules
 
@@ -39,6 +55,8 @@ Two services: `apps/web` (Next.js: UI, sign-in) and `apps/api` (FastAPI: all bus
 - **Ask a person first** before committing, pushing, deploying, or deleting data.
 
 ## Things that will surprise you
+
+More, with causes and guards: [known issues](docs/known-issues.md).
 
 - Lock the home before its booking, always. The other order can deadlock.
 - Demo sign-ins work only when `APP_URL` is `localhost`. Never widen that check.

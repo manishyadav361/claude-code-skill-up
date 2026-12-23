@@ -10,13 +10,11 @@ Tarry is an original product with its own name, design and content.
 You need Node 22.18 or later, pnpm, [uv](https://docs.astral.sh/uv/) and Docker.
 
 ```bash
-pnpm install
-pnpm setup:env     # creates apps/web/.env with a fresh secret
-pnpm db:up         # Postgres with PostGIS and pgvector, on port 55432
-pnpm db:migrate
-pnpm db:seed       # 100 made-up people and 300 homes
+pnpm bootstrap     # installs, creates settings, starts the database, loads sample data
 pnpm dev
 ```
+
+`pnpm bootstrap` is safe to repeat. It keeps your settings and data.
 
 - App: http://localhost:3000
 - Swagger docs: http://localhost:8000/docs
@@ -26,6 +24,12 @@ pnpm dev
 
 `pnpm verify` runs lint, types and tests in parallel. `pnpm e2e` builds the app and tests it in a browser.
 `pnpm storybook` shows every shared component on port 6006, and `pnpm storybook:test` checks their accessibility.
+
+## Before you change something
+
+- [Contributing](CONTRIBUTING.md): your first hour, the daily loop and how to open a pull request
+- [What Tarry supports](docs/features/README.md): every feature, condition, state and limit
+- [Known issues](docs/known-issues.md): surprises we already met. **Search here first when something is odd**
 
 ## Find your way around
 
@@ -37,4 +41,5 @@ pnpm dev
 - [Life of a hosted home](docs/walkthroughs/hosting.md)
 - [Sample data](docs/seed-scenarios.md): who to sign in as, and which home shows which situation
 - [How a design change reaches the app](docs/walkthroughs/design-to-code.md)
+- [What comes next](docs/roadmap.md)
 - [Deploy for free](docs/runbooks/deploy.md)
