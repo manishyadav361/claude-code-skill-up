@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blockers, commentableLines, planReview, summarizeChecks } from "./pr-review.mjs";
+import {
+  blockers,
+  commentableLines,
+  describeConversation,
+  describeThreads,
+  planReview,
+  summarizeChecks,
+} from "./pr-review.mjs";
 
 const DIFF = `diff --git a/app/homes.py b/app/homes.py
 --- a/app/homes.py
@@ -34,6 +41,8 @@ const ready = {
   mergeable: true,
   checks: { state: "passed", problems: [] },
   threads: [],
+  changesRequestedBy: [],
+  unanswered: [],
   reviewedHead: "abc",
   head: "abc",
 };
@@ -43,7 +52,20 @@ const claudeThread = {
   severity: "must",
   isResolved: false,
   isClaude: true,
+  isAnswered: true,
 };
+const MARKED = "**Claude review**\n\n<!-- tarry-review key=owner-check severity=must -->";
+const REPLY = "**Claude:** Fixed\n\n<!-- tarry-review reply -->";
+const thread = (...comments) => ({
+  id: "T1",
+  isResolved: false,
+  path: "a.ts",
+  line: 1,
+  comments: {
+    pageInfo: { hasNextPage: false },
+    nodes: comments.map(([login, body], databaseId) => ({ databaseId, body, author: { login } })),
+  },
+});
 
 test("lists only lines a comment can sit on", () => {
   const lines = commentableLines(DIFF);
@@ -117,6 +139,9 @@ test("each unmet condition blocks the merge", () => {
     { reviewedHead: "older" },
     { threads: [claudeThread] },
     { threads: [{ id: "T2", isClaude: false, isResolved: false }] },
+    { threads: [{ ...claudeThread, severity: "could", isAnswered: false }] },
+    { changesRequestedBy: ["asha"] },
+    { unanswered: [{ author: "asha", text: "Wait for me" }] },
   ];
   for (const change of cases) {
     assert.equal(blockers({ ...ready, ...change }).length, 1, JSON.stringify(change));
@@ -125,4 +150,63 @@ test("each unmet condition blocks the merge", () => {
 
 test("an open suggestion does not block the merge", () => {
   assert.deepEqual(blockers({ ...ready, threads: [{ ...claudeThread, severity: "could" }] }), []);
+});
+
+test("posts again when an open finding becomes more serious", () => {
+  const open = { ...claudeThread, severity: "could" };
+  assert.equal(planReview([finding], DIFF, [open]).comments.length, 1);
+  assert.equal(planReview([finding], DIFF, [open, claudeThread]).comments.length, 0);
+});
+
+test("a thread is Claude's only with the mark and the same author", () => {
+  const isClaude = (...comment) => describeThreads([thread(comment)], "me")[0].isClaude;
+  assert.equal(isClaude("me", MARKED), true);
+  assert.equal(isClaude("someone", MARKED), false);
+  assert.equal(isClaude("me", "My own comment"), false);
+});
+
+test("a person who writes last is waiting for an answer, whoever began", () => {
+  const isAnswered = (...comments) => describeThreads([thread(...comments)], "me")[0].isAnswered;
+  assert.equal(isAnswered(["me", MARKED]), true);
+  assert.equal(isAnswered(["me", MARKED], ["asha", "This is wrong"]), false);
+  assert.equal(isAnswered(["me", MARKED], ["me", "Please do this"]), false);
+  assert.equal(isAnswered(["asha", "Why?"], ["me", REPLY]), true);
+  assert.equal(isAnswered(["asha", "Why?"], ["asha", REPLY]), false);
+});
+
+test("shows every comment in a thread", () => {
+  const [{ comments }] = describeThreads([thread(["me", MARKED], ["asha", "Wrong"])], "me");
+  assert.deepEqual(comments.at(-1), { author: "asha", text: "Wrong" });
+});
+
+const review = (login, state, body = "", submitted_at = "2026-01-02") => ({
+  user: { login, type: "User" },
+  state,
+  body,
+  submitted_at,
+});
+const comment = (login, body, created_at, type = "User") => ({
+  user: { login, type },
+  body,
+  created_at,
+});
+
+test("a request for changes stands until that person approves", () => {
+  const by = (...reviews) => describeConversation(reviews, [], "me").changesRequestedBy;
+  assert.deepEqual(by(review("asha", "CHANGES_REQUESTED")), ["asha"]);
+  assert.deepEqual(by(review("asha", "CHANGES_REQUESTED"), review("asha", "COMMENTED")), ["asha"]);
+  assert.deepEqual(by(review("asha", "CHANGES_REQUESTED"), review("asha", "APPROVED")), []);
+});
+
+test("people's general comments wait for an answer, bots' do not", () => {
+  const { unanswered } = describeConversation(
+    [review("asha", "COMMENTED", "Is this safe?", "2026-01-05")],
+    [
+      comment("ravi", "Old question", "2026-01-01"),
+      comment("me", REPLY, "2026-01-03"),
+      comment("robot", "Skipped", "2026-01-06", "Bot"),
+    ],
+    "me",
+  );
+  assert.deepEqual(unanswered, [{ author: "asha", text: "Is this safe?" }]);
 });

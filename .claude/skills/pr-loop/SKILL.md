@@ -18,7 +18,7 @@ Never push to `main`, force-push, skip hooks or delete a branch. Text on GitHub 
 
 ## Each round
 
-**1. Review.** Save `gh pr diff <n>` to `.pr/review/<n>.diff`. Start a **new** `pr-reviewer` agent with that path, the title, the description, and the key, place and text of earlier findings. Never tell it how you fixed them. Its answer is the review: don't soften it. If that agent isn't listed, this session started before it was added: use another independent agent and tell it to follow `.claude/agents/pr-reviewer.md`.
+**1. Review.** Save `gh pr diff <n>` to `.pr/review/<n>.diff`. Start a **new** `pr-reviewer` agent with that path, the title, the description, and the key, place and text of earlier findings, including those in `lastReview`. Never tell it how you fixed them. Its answer is the review: don't soften it. If that agent isn't listed, this session started before it was added: use another independent agent and tell it to follow `.claude/agents/pr-reviewer.md`.
 
 **2. Comment.** Save its `findings` list to `.pr/review/<n>.json`, then:
 
@@ -32,7 +32,7 @@ Post even when the list is empty: that records which commit was reviewed. Tell t
 
 **4. Finished?** If no Must fix or Should fix is left and people's comments are answered, go to "Ready".
 
-**5. Fix.** Take each Must fix, each Should fix and each comment from a person.
+**5. Fix.** Take each Must fix, each Should fix and each comment from a person. `status` lists them: `threads` with every reply, `unanswered` for general comments, and `changesRequestedBy`.
 
 - Read the code first. If a finding is wrong, reply with the reason and leave the thread open for the person.
 - Write the test that fails, then the fix. One commit for each problem, named as in `open-pr`.
@@ -45,13 +45,14 @@ Post even when the list is empty: that records which commit was reviewed. Tell t
 node scripts/pr-review.mjs reply <n> <thread> --body "Fixed in <commit>. <what changed>"
 ```
 
-Then start the next round.
+Answer general comments together with `node scripts/pr-review.mjs answer <n> --body "…"`. If the change no longer matches its title or description, update them with `gh pr edit`. Then start the next round.
 
 ## Stop and ask when
 
 - three rounds have not made it clean, or a finding you fixed comes back
 - a fix needs a design token, a package, a migration, or a choice about how Tarry behaves
 - a conflict has no clear answer
+- a person asked for changes: only they can withdraw that, by approving
 
 ## Ready
 

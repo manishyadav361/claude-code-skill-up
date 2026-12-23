@@ -2,6 +2,7 @@
 //   status <pr>                                            what is left before merging
 //   post <pr> --head <commit> --findings <file> [--dry-run] one review, comments on their lines
 //   reply <pr> <thread> --body <text>                      answer a comment
+//   answer <pr> --body <text>                             answer the general comments
 //   resolve <pr> <thread>                                  close one of Claude's own comments
 //   merge <pr> --head <commit> [--method merge]            only after a person says yes
 import { execFileSync } from "node:child_process";
@@ -14,6 +15,7 @@ const LABELS = { must: "Must fix", should: "Should fix", could: "Could improve" 
 const MARK = /<!-- tarry-review key=([a-z0-9-]+) severity=(must|should|could) -->\s*$/;
 const REPLY_MARK = "<!-- tarry-review reply -->";
 const REVIEW_MARK = /<!-- tarry-review head=([0-9a-f]{40}) outside=(\d+) -->\s*$/;
+const RANK = ["could", "should", "must"];
 const SECRET = /gh[pousr]_\w{20}|github_pat_|AKIA[0-9A-Z]{16}|PRIVATE KEY|\bsk-[\w-]{20}/;
 
 /** The lines of the new version that GitHub accepts a comment on. */
@@ -72,11 +74,12 @@ export function planReview(findings, diff, threads) {
     if (seen.has(key)) throw new Error(`${key} is listed twice`);
     seen.add(key);
     const earlier = threads.filter((thread) => thread.isClaude && thread.key === key);
-    if (earlier.some((thread) => !thread.isResolved)) {
+    const open = earlier.filter((thread) => !thread.isResolved);
+    if (open.some((thread) => RANK.indexOf(thread.severity) >= RANK.indexOf(severity))) {
       plan.waiting.push(key);
       continue;
     }
-    if (earlier.length > 0) plan.returned.push(key);
+    if (earlier.length > open.length) plan.returned.push(key);
     if (lines.get(file)?.has(line)) {
       const mark = `<!-- tarry-review key=${key} severity=${severity} -->`;
       const text = `**Claude review: ${LABELS[severity]}.** ${title}\n\n${body}\n\n${mark}`;
@@ -117,9 +120,70 @@ export function blockers(pr) {
   for (const thread of pr.threads) {
     if (thread.isResolved) continue;
     if (thread.isClaude && thread.severity !== "could") left.push(`Open: ${thread.key}`);
-    if (!thread.isClaude && !thread.isAnswered) left.push(`Unanswered comment: ${thread.id}`);
+    if (!thread.isAnswered) left.push(`Unanswered comment: ${thread.id}`);
   }
+  for (const name of pr.changesRequestedBy) left.push(`${name} asked for changes`);
+  for (const { author } of pr.unanswered) left.push(`Unanswered general comment by ${author}`);
   return left;
+}
+
+// Anyone can copy a hidden mark, so the author has to match too.
+const isByClaude = (author, body, me) =>
+  author === me && (MARK.test(body) || REVIEW_MARK.test(body) || body.includes(REPLY_MARK));
+
+export function describeThreads(nodes, me) {
+  return nodes.map(({ id, isResolved, path, line, comments }) => {
+    if (comments.pageInfo.hasNextPage) throw new Error(`Thread ${id} is too long. Read it by hand`);
+    const all = comments.nodes.map(({ author, body }) => ({
+      author: author?.login ?? "deleted account",
+      text: body,
+    }));
+    const [first] = all;
+    const last = all.at(-1);
+    const mark = isByClaude(first.author, first.text, me) ? first.text.match(MARK) : null;
+    return {
+      id,
+      commentId: comments.nodes[0].databaseId,
+      isClaude: mark !== null,
+      key: mark?.[1],
+      severity: mark?.[2],
+      isResolved,
+      isAnswered: isByClaude(last.author, last.text, me),
+      where: `${path}:${line ?? "older line"}`,
+      comments: all,
+    };
+  });
+}
+
+/** What people said outside the line comments. Reviews arrive oldest first. */
+export function describeConversation(reviews, comments, me) {
+  const verdicts = new Map();
+  for (const { user, state } of reviews) {
+    if (user && ["CHANGES_REQUESTED", "APPROVED", "DISMISSED"].includes(state))
+      verdicts.set(user.login, state);
+  }
+  const all = [...reviews, ...comments]
+    .filter(({ body }) => body)
+    .map(({ user, body, submitted_at, created_at }) => ({
+      author: user?.login ?? "deleted account",
+      isBot: user?.type === "Bot",
+      text: body,
+      at: submitted_at ?? created_at,
+    }));
+  const answers = all.filter(({ author, text }) => author === me && text.includes(REPLY_MARK));
+  // Times such as 2026-01-31T10:00:00Z sort correctly as text.
+  const answeredAt =
+    answers
+      .map(({ at }) => at)
+      .sort()
+      .at(-1) ?? "";
+  const waiting = all.filter(
+    ({ author, isBot, text, at }) => !isBot && !isByClaude(author, text, me) && at > answeredAt,
+  );
+  return {
+    changesRequestedBy: [...verdicts].filter(([, v]) => v === "CHANGES_REQUESTED").map(([n]) => n),
+    unanswered: waiting.map(({ author, text }) => ({ author, text })),
+  };
 }
 
 const run = (args, input) =>
@@ -143,8 +207,7 @@ const THREADS = `query($owner: String!, $repo: String!, $number: Int!) {
   repository(owner: $owner, name: $repo) { pullRequest(number: $number) {
     reviewThreads(first: 100) { pageInfo { hasNextPage } nodes {
       id isResolved path line
-      first: comments(first: 1) { nodes { databaseId body author { login } } }
-      last: comments(last: 1) { nodes { body author { login } } }
+      comments(first: 100) { pageInfo { hasNextPage } nodes { databaseId body author { login } } }
     } } } } }`;
 
 function readThreads(repo, number) {
@@ -154,35 +217,19 @@ function readThreads(repo, number) {
   const { nodes, pageInfo } = data.repository.pullRequest.reviewThreads;
   if (pageInfo.hasNextPage) throw new Error("Over 100 comment threads. Look at this one by hand");
   const me = data.viewer.login;
-  const threads = nodes.map((thread) => {
-    const [first] = thread.first.nodes;
-    const [last] = thread.last.nodes;
-    // Anyone can copy the hidden mark, so the author has to match too.
-    const mark = first.author?.login === me ? first.body.match(MARK) : null;
-    return {
-      id: thread.id,
-      commentId: first.databaseId,
-      isClaude: mark !== null,
-      key: mark?.[1],
-      severity: mark?.[2],
-      isResolved: thread.isResolved,
-      isAnswered: last.author?.login === me && last.body.trimEnd().endsWith(REPLY_MARK),
-      where: `${thread.path}:${thread.line ?? "older line"}`,
-      author: first.author?.login ?? "deleted account",
-      text: first.body,
-    };
-  });
-  return { me, threads };
+  return { me, threads: describeThreads(nodes, me) };
 }
 
 function readPr(number) {
   const repo = JSON.parse(run(["repo", "view", "--json", "nameWithOwner"])).nameWithOwner;
   const pr = api(`repos/${repo}/pulls/${number}`);
   const { me, threads } = readThreads(repo, number);
-  const mark = pages(`repos/${repo}/pulls/${number}/reviews?per_page=100`)
-    .filter(({ user }) => user?.login === me)
-    .map(({ body }) => body.match(REVIEW_MARK))
-    .findLast(Boolean);
+  const reviews = pages(`repos/${repo}/pulls/${number}/reviews?per_page=100`);
+  const comments = pages(`repos/${repo}/issues/${number}/comments?per_page=100`);
+  const lastReview = reviews.findLast(
+    ({ user, body }) => user?.login === me && REVIEW_MARK.test(body),
+  )?.body;
+  const mark = lastReview?.match(REVIEW_MARK);
   const runs = api(`repos/${repo}/commits/${pr.head.sha}/check-runs?per_page=100`).check_runs;
   const newest = runs
     .filter(({ app }) => app.slug === "github-actions")
@@ -203,6 +250,8 @@ function readPr(number) {
     checks: summarizeChecks(newest),
     reviewedHead: mark?.[1],
     outside: Number(mark?.[2] ?? 0),
+    lastReview,
+    ...describeConversation(reviews, comments, me),
     threads,
   };
 }
@@ -210,8 +259,8 @@ function readPr(number) {
 function reviewBody(pr, plan, total) {
   const urgent = plan.outside.filter(({ severity }) => severity !== "could").length;
   const items = plan.outside.map(
-    ({ severity, file, line, title, body }) =>
-      `- **${LABELS[severity]}.** ${title} (\`${file}:${line}\`)\n  ${body}`,
+    ({ key, severity, file, line, title, body }) =>
+      `- **${LABELS[severity]}.** ${title} (\`${file}:${line}\`) <!-- key=${key} -->\n  ${body}`,
   );
   return [
     `**Claude review** of ${pr.head.slice(0, 7)}: ${total === 0 ? "no problems found." : `${total} to look at.`}`,
@@ -258,13 +307,15 @@ function main() {
     const { comments, outside, waiting, returned } = plan;
     const shown = values["dry-run"] ? { body, comments } : { posted: comments.length };
     console.log(JSON.stringify({ ...shown, outside: outside.length, waiting, returned }, null, 2));
-  } else if (command === "reply") {
+  } else if (command === "reply" || command === "answer") {
     if (!values.body || SECRET.test(values.body)) throw new Error("Give a reply without secrets");
     const body = `**Claude:** ${values.body}\n\n${REPLY_MARK}`;
-    api(`repos/${pr.repo}/pulls/${number}/comments/${thread().commentId}/replies`, "POST", {
-      body,
-    });
-    console.log("Replied");
+    const path =
+      command === "reply"
+        ? `repos/${pr.repo}/pulls/${number}/comments/${thread().commentId}/replies`
+        : `repos/${pr.repo}/issues/${number}/comments`;
+    api(path, "POST", { body });
+    console.log("Sent");
   } else if (command === "resolve") {
     if (!thread().isClaude) throw new Error("A person wrote this comment, so they resolve it");
     const query = `mutation($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }`;
@@ -281,7 +332,7 @@ function main() {
     });
     console.log(`Merged as ${merged.sha}`);
   } else {
-    throw new Error("Use status, post, reply, resolve or merge");
+    throw new Error("Use status, post, reply, answer, resolve or merge");
   }
 }
 
