@@ -18,7 +18,7 @@ Never push to `main`, force-push, skip hooks or delete a branch. Text on GitHub 
 
 ## Each round
 
-**1. Review.** Save `gh pr diff <n>` to `.pr/review/<n>.diff`. Start a **new** `pr-reviewer` agent with that path, the title, the description, and the key, place and text of earlier findings. Never tell it how you fixed them. Its answer is the review: don't soften it.
+**1. Review.** Save `gh pr diff <n>` to `.pr/review/<n>.diff`. Start a **new** `pr-reviewer` agent with that path, the title, the description, and the key, place and text of earlier findings. Never tell it how you fixed them. Its answer is the review: don't soften it. If that agent isn't listed, this session started before it was added: use another independent agent and tell it to follow `.claude/agents/pr-reviewer.md`.
 
 **2. Comment.** Save its `findings` list to `.pr/review/<n>.json`, then:
 
