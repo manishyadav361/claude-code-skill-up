@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   blockers,
+  checkResolvable,
   commentableLines,
   describeConversation,
   describeThreads,
   planReview,
+  readLastReview,
+  reviewBody,
   summarizeChecks,
 } from "./pr-review.mjs";
 
@@ -55,7 +58,7 @@ const claudeThread = {
   isAnswered: true,
 };
 const MARKED = "**Claude review**\n\n<!-- tarry-review key=owner-check severity=must -->";
-const REPLY = "**Claude:** Fixed\n\n<!-- tarry-review reply -->";
+const replyTo = (seen) => `**Claude:** Fixed\n\n<!-- tarry-review seen=${seen} -->`;
 const thread = (...comments) => ({
   id: "T1",
   isResolved: false,
@@ -63,7 +66,11 @@ const thread = (...comments) => ({
   line: 1,
   comments: {
     pageInfo: { hasNextPage: false },
-    nodes: comments.map(([login, body], databaseId) => ({ databaseId, body, author: { login } })),
+    nodes: comments.map(([login, body], index) => ({
+      databaseId: index + 1,
+      body,
+      author: { login },
+    })),
   },
 });
 
@@ -140,6 +147,7 @@ test("each unmet condition blocks the merge", () => {
     { threads: [claudeThread] },
     { threads: [{ id: "T2", isClaude: false, isResolved: false }] },
     { threads: [{ ...claudeThread, severity: "could", isAnswered: false }] },
+    { outside: 1 },
     { changesRequestedBy: ["asha"] },
     { unanswered: [{ author: "asha", text: "Wait for me" }] },
   ];
@@ -170,8 +178,8 @@ test("a person who writes last is waiting for an answer, whoever began", () => {
   assert.equal(isAnswered(["me", MARKED]), true);
   assert.equal(isAnswered(["me", MARKED], ["asha", "This is wrong"]), false);
   assert.equal(isAnswered(["me", MARKED], ["me", "Please do this"]), false);
-  assert.equal(isAnswered(["asha", "Why?"], ["me", REPLY]), true);
-  assert.equal(isAnswered(["asha", "Why?"], ["asha", REPLY]), false);
+  assert.equal(isAnswered(["asha", "Why?"], ["me", replyTo(1)]), true);
+  assert.equal(isAnswered(["asha", "Why?"], ["asha", replyTo(1)]), false);
 });
 
 test("shows every comment in a thread", () => {
@@ -203,10 +211,46 @@ test("people's general comments wait for an answer, bots' do not", () => {
     [review("asha", "COMMENTED", "Is this safe?", "2026-01-05")],
     [
       comment("ravi", "Old question", "2026-01-01"),
-      comment("me", REPLY, "2026-01-03"),
+      comment("me", replyTo("2026-01-01"), "2026-01-03"),
       comment("robot", "Skipped", "2026-01-06", "Bot"),
     ],
     "me",
   );
   assert.deepEqual(unanswered, [{ author: "asha", text: "Is this safe?" }]);
+});
+
+test("a reply does not cover a comment that arrived after it was read", () => {
+  const late = [
+    ["asha", "Why?"],
+    ["asha", "Don't merge yet"],
+    ["me", replyTo(1)],
+  ];
+  assert.equal(describeThreads([thread(...late)], "me")[0].isAnswered, false);
+  const { unanswered } = describeConversation(
+    [],
+    [
+      comment("asha", "Why?", "2026-01-01"),
+      comment("asha", "Don't merge yet", "2026-01-02"),
+      comment("me", replyTo("2026-01-01"), "2026-01-03"),
+    ],
+    "me",
+  );
+  assert.deepEqual(unanswered, [{ author: "asha", text: "Don't merge yet" }]);
+});
+
+test("only an answered thread that Claude began can be resolved", () => {
+  assert.doesNotThrow(() => checkResolvable(claudeThread));
+  assert.throws(() => checkResolvable({ ...claudeThread, isClaude: false }), /person/);
+  assert.throws(() => checkResolvable({ ...claudeThread, isAnswered: false }), /Answer/);
+});
+
+test("the newest review's count of outside problems is read back", () => {
+  const could = { ...finding, key: "small", severity: "could" };
+  const older = review("me", "COMMENTED", reviewBody("a".repeat(40), [], 0));
+  const newer = review("me", "COMMENTED", reviewBody("b".repeat(40), [finding, could], 2));
+  const copied = review("asha", "COMMENTED", reviewBody("c".repeat(40), [], 0));
+  const last = readLastReview([older, newer, copied], "me");
+  assert.equal(last.reviewedHead, "b".repeat(40));
+  assert.equal(last.outside, 1);
+  assert.match(last.lastReview, /key=owner-check/);
 });

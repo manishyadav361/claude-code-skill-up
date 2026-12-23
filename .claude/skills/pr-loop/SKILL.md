@@ -28,9 +28,9 @@ node scripts/pr-review.mjs post <n> --head <commit> --findings .pr/review/<n>.js
 
 Post even when the list is empty: that records which commit was reviewed. Tell the person anything in `private` in chat, and never post it.
 
-**3. Resolve** each earlier thread whose key is in `fixed`: `node scripts/pr-review.mjs resolve <n> <thread>`. Only Claude's own threads. People resolve theirs.
+**3. Resolve** each earlier thread whose key is in `fixed`: `node scripts/pr-review.mjs resolve <n> <thread>`. Only Claude's own threads. People resolve theirs. If someone replied there, answer them first.
 
-**4. Finished?** If no Must fix or Should fix is left and people's comments are answered, go to "Ready".
+**4. Finished?** If no Must fix or Should fix is left and people's comments are answered, go to "Ready". If the branch is behind or in conflict, go to "Sync" first, then push and do another round.
 
 **5. Fix.** Take each Must fix, each Should fix and each comment from a person. `status` lists them: `threads` with every reply, `unanswered` for general comments, and `changesRequestedBy`.
 
@@ -42,10 +42,10 @@ Post even when the list is empty: that records which commit was reviewed. Tell t
 **7. Push.** Run `pnpm verify`, plus `pnpm e2e` for a changed journey. When they pass, push, then reply on each thread with the commit and what changed:
 
 ```bash
-node scripts/pr-review.mjs reply <n> <thread> --body "Fixed in <commit>. <what changed>"
+node scripts/pr-review.mjs reply <n> <thread> --seen <seen> --body "Fixed in <commit>. <what changed>"
 ```
 
-Answer general comments together with `node scripts/pr-review.mjs answer <n> --body "…"`. If the change no longer matches its title or description, update them with `gh pr edit`. Then start the next round.
+Answer general comments together with `node scripts/pr-review.mjs answer <n> --seen <seen> --body "…"`. `seen` is what `status` showed when you read the comments, so newer ones still wait. If the change no longer matches its title or description, update them with `gh pr edit`. Then start the next round.
 
 ## Stop and ask when
 

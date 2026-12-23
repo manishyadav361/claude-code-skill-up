@@ -1,8 +1,9 @@
 // The exact parts of the review loop, through GitHub's own `gh` tool. See the pr-loop skill.
+// `seen` comes from status, so a reply never covers a comment that arrived after it was read.
 //   status <pr>                                            what is left before merging
 //   post <pr> --head <commit> --findings <file> [--dry-run] one review, comments on their lines
-//   reply <pr> <thread> --body <text>                      answer a comment
-//   answer <pr> --body <text>                             answer the general comments
+//   reply <pr> <thread> --seen <id> --body <text>          answer a thread
+//   answer <pr> --seen <time> --body <text>                answer the general comments
 //   resolve <pr> <thread>                                  close one of Claude's own comments
 //   merge <pr> --head <commit> [--method merge]            only after a person says yes
 import { execFileSync } from "node:child_process";
@@ -13,7 +14,7 @@ import { parseArgs } from "node:util";
 const EXPECTED_CHECKS = ["static", "api", "contract", "stories", "e2e"];
 const LABELS = { must: "Must fix", should: "Should fix", could: "Could improve" };
 const MARK = /<!-- tarry-review key=([a-z0-9-]+) severity=(must|should|could) -->\s*$/;
-const REPLY_MARK = "<!-- tarry-review reply -->";
+const REPLY_MARK = /<!-- tarry-review seen=(\S+) -->\s*$/;
 const REVIEW_MARK = /<!-- tarry-review head=([0-9a-f]{40}) outside=(\d+) -->\s*$/;
 const RANK = ["could", "should", "must"];
 const SECRET = /gh[pousr]_\w{20}|github_pat_|AKIA[0-9A-Z]{16}|PRIVATE KEY|\bsk-[\w-]{20}/;
@@ -129,28 +130,32 @@ export function blockers(pr) {
 
 // Anyone can copy a hidden mark, so the author has to match too.
 const isByClaude = (author, body, me) =>
-  author === me && (MARK.test(body) || REVIEW_MARK.test(body) || body.includes(REPLY_MARK));
+  author === me && (MARK.test(body) || REVIEW_MARK.test(body) || REPLY_MARK.test(body));
 
 export function describeThreads(nodes, me) {
   return nodes.map(({ id, isResolved, path, line, comments }) => {
     if (comments.pageInfo.hasNextPage) throw new Error(`Thread ${id} is too long. Read it by hand`);
-    const all = comments.nodes.map(({ author, body }) => ({
+    const all = comments.nodes.map(({ author, body, databaseId }) => ({
+      id: databaseId,
       author: author?.login ?? "deleted account",
       text: body,
     }));
     const [first] = all;
-    const last = all.at(-1);
+    const isClaudes = ({ author, text }) => isByClaude(author, text, me);
+    const seen = all.filter(isClaudes).map(({ text }) => Number(text.match(REPLY_MARK)?.[1] ?? 0));
+    const fromPeople = all.filter((comment) => !isClaudes(comment));
     const mark = isByClaude(first.author, first.text, me) ? first.text.match(MARK) : null;
     return {
       id,
-      commentId: comments.nodes[0].databaseId,
+      commentId: first.id,
+      seen: all.at(-1).id,
       isClaude: mark !== null,
       key: mark?.[1],
       severity: mark?.[2],
       isResolved,
-      isAnswered: isByClaude(last.author, last.text, me),
+      isAnswered: fromPeople.every((comment) => comment.id <= Math.max(0, ...seen)),
       where: `${path}:${line ?? "older line"}`,
-      comments: all,
+      comments: all.map(({ author, text }) => ({ author, text })),
     };
   });
 }
@@ -170,20 +175,35 @@ export function describeConversation(reviews, comments, me) {
       text: body,
       at: submitted_at ?? created_at,
     }));
-  const answers = all.filter(({ author, text }) => author === me && text.includes(REPLY_MARK));
   // Times such as 2026-01-31T10:00:00Z sort correctly as text.
-  const answeredAt =
-    answers
-      .map(({ at }) => at)
-      .sort()
-      .at(-1) ?? "";
+  const seen = all
+    .filter(({ author }) => author === me)
+    .map(({ text }) => text.match(REPLY_MARK)?.[1] ?? "")
+    .sort()
+    .at(-1);
   const waiting = all.filter(
-    ({ author, isBot, text, at }) => !isBot && !isByClaude(author, text, me) && at > answeredAt,
+    ({ author, isBot, text, at }) => !isBot && !isByClaude(author, text, me) && at > (seen ?? ""),
   );
   return {
     changesRequestedBy: [...verdicts].filter(([, v]) => v === "CHANGES_REQUESTED").map(([n]) => n),
     unanswered: waiting.map(({ author, text }) => ({ author, text })),
+    seen: all
+      .map(({ at }) => at)
+      .sort()
+      .at(-1),
   };
+}
+
+/** What the newest review by Claude recorded. Reviews arrive oldest first. */
+export function readLastReview(reviews, me) {
+  const last = reviews.findLast(({ user, body }) => user?.login === me && REVIEW_MARK.test(body));
+  const [, reviewedHead, outside] = last?.body.match(REVIEW_MARK) ?? [];
+  return { reviewedHead, outside: Number(outside ?? 0), lastReview: last?.body };
+}
+
+export function checkResolvable({ isClaude, isAnswered }) {
+  if (!isClaude) throw new Error("A person wrote this comment, so they resolve it");
+  if (!isAnswered) throw new Error("Someone replied here. Answer them first");
 }
 
 const run = (args, input) =>
@@ -226,10 +246,6 @@ function readPr(number) {
   const { me, threads } = readThreads(repo, number);
   const reviews = pages(`repos/${repo}/pulls/${number}/reviews?per_page=100`);
   const comments = pages(`repos/${repo}/issues/${number}/comments?per_page=100`);
-  const lastReview = reviews.findLast(
-    ({ user, body }) => user?.login === me && REVIEW_MARK.test(body),
-  )?.body;
-  const mark = lastReview?.match(REVIEW_MARK);
   const runs = api(`repos/${repo}/commits/${pr.head.sha}/check-runs?per_page=100`).check_runs;
   const newest = runs
     .filter(({ app }) => app.slug === "github-actions")
@@ -248,24 +264,22 @@ function readPr(number) {
       .behind_by,
     mergeable: pr.mergeable,
     checks: summarizeChecks(newest),
-    reviewedHead: mark?.[1],
-    outside: Number(mark?.[2] ?? 0),
-    lastReview,
+    ...readLastReview(reviews, me),
     ...describeConversation(reviews, comments, me),
     threads,
   };
 }
 
-function reviewBody(pr, plan, total) {
-  const urgent = plan.outside.filter(({ severity }) => severity !== "could").length;
-  const items = plan.outside.map(
+export function reviewBody(head, outside, total) {
+  const urgent = outside.filter(({ severity }) => severity !== "could").length;
+  const items = outside.map(
     ({ key, severity, file, line, title, body }) =>
       `- **${LABELS[severity]}.** ${title} (\`${file}:${line}\`) <!-- key=${key} -->\n  ${body}`,
   );
   return [
-    `**Claude review** of ${pr.head.slice(0, 7)}: ${total === 0 ? "no problems found." : `${total} to look at.`}`,
+    `**Claude review** of ${head.slice(0, 7)}: ${total === 0 ? "no problems found." : `${total} to look at.`}`,
     ...(items.length > 0 ? ["Outside the changed lines:", items.join("\n")] : []),
-    `<!-- tarry-review head=${pr.head} outside=${urgent} -->`,
+    `<!-- tarry-review head=${head} outside=${urgent} -->`,
   ].join("\n\n");
 }
 
@@ -276,6 +290,7 @@ function main() {
       head: { type: "string" },
       findings: { type: "string" },
       body: { type: "string" },
+      seen: { type: "string" },
       method: { type: "string", default: "squash" },
       "dry-run": { type: "boolean", default: false },
     },
@@ -299,7 +314,7 @@ function main() {
     sameHead();
     const findings = JSON.parse(readFileSync(values.findings, "utf8"));
     const plan = planReview(findings, run(["pr", "diff", prText]), pr.threads);
-    const body = reviewBody(pr, plan, findings.length);
+    const body = reviewBody(pr.head, plan.outside, findings.length);
     if (!values["dry-run"]) {
       const review = { commit_id: pr.head, event: "COMMENT", body, comments: plan.comments };
       api(`repos/${pr.repo}/pulls/${number}/reviews`, "POST", review);
@@ -309,7 +324,8 @@ function main() {
     console.log(JSON.stringify({ ...shown, outside: outside.length, waiting, returned }, null, 2));
   } else if (command === "reply" || command === "answer") {
     if (!values.body || SECRET.test(values.body)) throw new Error("Give a reply without secrets");
-    const body = `**Claude:** ${values.body}\n\n${REPLY_MARK}`;
+    if (!/^[\w:-]+$/.test(values.seen ?? "")) throw new Error("Give --seen, from status");
+    const body = `**Claude:** ${values.body}\n\n<!-- tarry-review seen=${values.seen} -->`;
     const path =
       command === "reply"
         ? `repos/${pr.repo}/pulls/${number}/comments/${thread().commentId}/replies`
@@ -317,7 +333,7 @@ function main() {
     api(path, "POST", { body });
     console.log("Sent");
   } else if (command === "resolve") {
-    if (!thread().isClaude) throw new Error("A person wrote this comment, so they resolve it");
+    checkResolvable(thread());
     const query = `mutation($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }`;
     api("graphql", "POST", { query, variables: { id: threadId } });
     console.log("Resolved");
