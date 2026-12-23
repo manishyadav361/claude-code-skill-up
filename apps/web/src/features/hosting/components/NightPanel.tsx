@@ -34,7 +34,7 @@ export function NightPanel({ home, night, onClose }: NightPanelProps): ReactElem
   return (
     <aside
       aria-label="Chosen night"
-      className="space-y-4 rounded-lg border border-border-subtle bg-surface-raised p-5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:shadow-raised"
+      className="space-y-4 rounded-lg border border-border-subtle bg-surface-raised p-5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[80dvh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:shadow-(--shadow-raised)"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">

@@ -61,7 +61,7 @@ export function LocationMap({ point, place, isExact = false }: LocationMapProps)
         <span
           className={`pointer-events-none absolute top-1/2 left-1/2 -translate-1/2 rounded-full ${
             isExact
-              ? "size-5 border-2 border-white bg-action-primary"
+              ? "size-5 border-2 border-action-on-primary bg-action-primary"
               : "size-32 border-2 border-action-primary bg-action-primary/20"
           }`}
         />
