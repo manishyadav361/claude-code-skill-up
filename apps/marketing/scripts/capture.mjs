@@ -49,14 +49,24 @@ const data = logo.startsWith("data:")
   ? Buffer.from(logo.split(",")[1], "base64")
   : await (await page.request.get(logo)).body();
 writeFileSync(resolve(assets, "logo.png"), data);
+// Artwork the sections use as it is.
+const star = await page.locator(".sparkle img").first().getAttribute("src");
+writeFileSync(resolve(assets, "star.png"), Buffer.from(star.split(",")[1], "base64"));
+const markup = (selector) =>
+  page.locator(selector).evaluateAll((found) => found.map((node) => node.outerHTML).join(""));
+writeFileSync(resolve(assets, "graph.svg"), await markup(".graph svg"));
+writeFileSync(resolve(assets, "platforms.svg"), await markup(".platformRow svg"));
 await page.close();
 
 for (const width of WIDTHS) {
   const view = await openPage(browser, SOURCE, width);
   for (const section of SECTIONS) {
-    writeFileSync(resolve(pictures, `${section}-${width}.png`), await shoot(view, section));
+    const picture = await shoot(browser, view, SOURCE, width, section);
+    writeFileSync(resolve(pictures, `${section.name}-${width}.png`), picture);
   }
   await view.close();
 }
 await browser.close();
-console.log(`Saved ${saved.size} fonts, the logo and ${SECTIONS.length * WIDTHS.length} pictures`);
+console.log(
+  `Saved ${saved.size} fonts, the logo, artwork and ${SECTIONS.length * WIDTHS.length} pictures`,
+);

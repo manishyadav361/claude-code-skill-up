@@ -9,11 +9,8 @@ export function openBrowser() {
 }
 
 /** Opens a page and waits until its fonts and images have arrived. */
-export async function openPage(browser, url, width) {
-  const page = await browser.newPage({
-    viewport: { width, height: 900 },
-    reducedMotion: "reduce",
-  });
+export async function openPage(browser, url, width, reducedMotion = "reduce") {
+  const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion });
   await page.goto(url, { waitUntil: "load", timeout: 60_000 });
   const height = await page.evaluate(() => document.body.scrollHeight);
   for (let y = 0; y < height; y += 500) {
@@ -28,6 +25,22 @@ export async function openPage(browser, url, width) {
   return page;
 }
 
-export function shoot(page, selector) {
-  return page.locator(`${selector}:visible`).first().screenshot({ animations: "disabled" });
+/** A picture of one section, with its hover state if it has one. */
+export async function shoot(browser, page, url, width, { selector, hover }) {
+  // Reduced motion switches hover movement off, so those pictures need a page with motion on.
+  const view = hover ? await openPage(browser, url, width, "no-preference") : page;
+  if (hover) {
+    await view.locator(hover).first().hover();
+    await view.waitForTimeout(1000);
+  }
+  const section = view.locator(`${selector}:visible`).first();
+  // Start the picture on a whole pixel. Otherwise the parts above it change its height by one.
+  await section.evaluate((element) => {
+    const top = element.getBoundingClientRect().top + scrollY;
+    element.style.position = "relative";
+    element.style.top = `${Math.round(top) - top}px`;
+  });
+  const picture = await section.screenshot({ animations: "disabled" });
+  if (hover) await view.close();
+  return picture;
 }

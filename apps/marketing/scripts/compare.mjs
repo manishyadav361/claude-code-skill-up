@@ -7,7 +7,7 @@ import { ALLOWED, SECTIONS, WIDTHS } from "./sections.mjs";
 
 const url = process.env.MARKETING_URL ?? "http://localhost:3100";
 const pictures = resolve(import.meta.dirname, "../.reference");
-if (!existsSync(resolve(pictures, `${SECTIONS[0]}-${WIDTHS[0]}.png`))) {
+if (!existsSync(resolve(pictures, `${SECTIONS[0].name}-${WIDTHS[0]}.png`))) {
   console.error("No captured original. Run the capture script first.");
   process.exit(1);
 }
@@ -17,8 +17,8 @@ let failed = 0;
 for (const width of WIDTHS) {
   const page = await openPage(browser, url, width);
   for (const section of SECTIONS) {
-    const name = `${section}-${width}`;
-    const actual = await shoot(page, section);
+    const name = `${section.name}-${width}`;
+    const actual = await shoot(browser, page, url, width, section);
     const result = diff(readFileSync(resolve(pictures, `${name}.png`)), actual);
     writeFileSync(resolve(pictures, `${name}.ours.png`), actual);
     writeFileSync(resolve(pictures, `${name}.diff.png`), result.picture);
