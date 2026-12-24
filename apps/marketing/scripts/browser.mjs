@@ -26,9 +26,10 @@ export async function openPage(browser, url, width, reducedMotion = "reduce") {
 }
 
 /** A picture of one section, with its hover state if it has one. */
-export async function shoot(browser, page, url, width, { selector, hover }) {
+export async function shoot(browser, page, url, width, { selector, hover, motion }) {
   // Reduced motion switches hover movement off, so those pictures need a page with motion on.
-  const view = hover ? await openPage(browser, url, width, "no-preference") : page;
+  const moving = Boolean(hover || motion);
+  const view = moving ? await openPage(browser, url, width, "no-preference") : page;
   if (hover) {
     await view.locator(hover).first().hover();
     await view.waitForTimeout(1000);
@@ -41,6 +42,6 @@ export async function shoot(browser, page, url, width, { selector, hover }) {
     element.style.top = `${Math.round(top) - top}px`;
   });
   const picture = await section.screenshot({ animations: "disabled" });
-  if (hover) await view.close();
+  if (moving) await view.close();
   return picture;
 }

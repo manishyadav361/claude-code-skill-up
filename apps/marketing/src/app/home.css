@@ -855,3 +855,525 @@
     font-size: 15px;
   }
 }
+
+/* Invest cards and the chat demo. */
+.home h3 {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+}
+.home .kicker,
+.home .between,
+.home .chathead,
+.home .stage {
+  display: flex;
+  align-items: center;
+}
+.home .kicker {
+  gap: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.115em;
+  color: rgb(85, 93, 98);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.home .subtitle {
+  max-width: 620px;
+  text-align: center;
+  margin: 23px auto 0px;
+  color: rgb(66, 68, 71);
+  font-size: clamp(18px, 1.5cqw, 21px);
+  text-wrap: pretty;
+}
+.home .fine {
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgb(104, 106, 104);
+  text-align: center;
+}
+.home .tiles,
+.home .ai {
+  margin-top: clamp(36px, 4.5cqw, 60px);
+}
+.home .tiles {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0px, 1fr));
+  gap: 16px;
+}
+.home .tile,
+.home .chat,
+.home .pillars {
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  background: white;
+  overflow: hidden;
+}
+.home .tile {
+  display: flex;
+  flex-direction: column;
+  grid-column: span 5;
+}
+.home .tile.approve {
+  grid-column: span 7;
+}
+.home .tile h3 {
+  font-size: clamp(21px, 2.1cqw, 28px);
+  padding: 32px 34px 14px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.home .tile h3 span {
+  color: rgb(96, 97, 100);
+  font-weight: 500;
+}
+.home .well {
+  background: linear-gradient(rgb(255, 255, 255), rgb(247, 245, 238) 56%, rgb(242, 239, 229));
+  flex: 1 1 0%;
+  min-height: 270px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+.home .paper {
+  padding: 22px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: var(--shadow);
+  width: 100%;
+  max-width: 510px;
+}
+.home .recommendation strong {
+  display: block;
+  margin: 14px 0px 6px;
+  font-size: 21px;
+}
+.home .recommendation p {
+  font-size: 16px;
+  color: rgb(66, 107, 149);
+}
+.home .order .between {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 15px;
+  margin-bottom: 10px;
+}
+.home .between {
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.home .success,
+.home .ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  background: rgb(234, 246, 239);
+  color: rgb(19, 122, 85);
+  padding: 4px 10px;
+  border-radius: 50px;
+}
+.home .stage {
+  font-size: 15px;
+  gap: 10px;
+  padding: 5px 0px;
+}
+.home .stage i {
+  background: rgb(223, 244, 235);
+  color: rgb(26, 128, 90);
+  border-radius: 100px;
+  padding: 3px;
+}
+.home .stage i svg {
+  stroke-width: 2.8;
+}
+.home .stage small {
+  margin-left: auto;
+  color: rgb(98, 100, 102);
+}
+.home .tile.soon {
+  grid-column: 1 / -1;
+  background: linear-gradient(110deg, rgb(250, 252, 255), rgb(232, 243, 255));
+  border-color: rgb(220, 230, 241);
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 29px 7% 31px 34px;
+  gap: 28px;
+}
+.home .soon h3 {
+  padding: 12px 0px 5px;
+}
+.home .soon p {
+  color: rgb(76, 87, 98);
+}
+.home .soonlabel {
+  background: rgb(226, 239, 254);
+  color: rgb(55, 105, 154);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-weight: 700;
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 30px;
+}
+.home .folios {
+  width: 240px;
+  position: relative;
+  min-height: 112px;
+  flex-shrink: 0;
+}
+.home .folios div {
+  background: white;
+  position: absolute;
+  bottom: -38%;
+  left: 12%;
+  width: 78%;
+  height: 145px;
+  box-shadow: rgba(52, 87, 120, 0.125) 0px 4px 22px;
+  border: 1px solid rgb(220, 230, 242);
+  padding: 17px;
+  border-radius: 13px;
+}
+.home .folios div:first-child {
+  transform: rotate(-15deg) translate(-24px, 9px);
+  background: rgb(182, 209, 241);
+}
+.home .folios div:nth-child(2) {
+  transform: rotate(15deg) translate(21px, 11px);
+  background: rgb(215, 233, 255);
+}
+.home .folios div:last-child {
+  transform: rotate(-4deg);
+}
+.home .folios svg {
+  display: inline-block;
+  vertical-align: text-bottom;
+  color: rgb(85, 142, 197);
+  margin-right: 5px;
+}
+.home .folios i {
+  display: block;
+  margin-top: 12px;
+  background: rgb(236, 241, 246);
+  width: 100%;
+  height: 7px;
+  border-radius: 6px;
+}
+.home .folios i + i {
+  width: 65%;
+}
+.home .fine {
+  margin-top: 23px;
+}
+.home .ai {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.home .chat,
+.home .pillars {
+  border-radius: 20px;
+}
+.home .chat {
+  background: rgb(251, 250, 247);
+  display: flex;
+  flex-direction: column;
+}
+.home .chathead {
+  background: white;
+  border-bottom: 1px solid var(--edge);
+  padding: 15px 22px;
+  gap: 10px;
+}
+.home .chathead b {
+  font-size: 19px;
+}
+.home .chathead span {
+  font-size: 14px;
+  color: rgb(102, 102, 102);
+  margin-left: auto;
+}
+.home .ind-playback {
+  padding: 8px;
+  background: rgb(241, 242, 244);
+  border-radius: 50%;
+}
+.home .ind-log {
+  flex: 1 1 0px;
+  min-height: 495px;
+  padding: 22px;
+  overflow-y: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  flex-direction: column;
+  scrollbar-width: thin;
+}
+.home .msg {
+  max-width: 90%;
+  font-size: 16px;
+  line-height: 1.43;
+  animation: 0.3s ease 0s 1 normal both running appear;
+}
+.home .me,
+.home .bot {
+  border-radius: 14px;
+  padding: 13px 17px;
+}
+.home .me {
+  align-self: flex-end;
+  background: rgb(17, 17, 17);
+  color: white;
+  max-width: 85%;
+}
+.home .bot {
+  background: white;
+  border: 1px solid var(--edge);
+}
+.home .ok {
+  align-self: flex-end;
+  font-size: 14px;
+  padding: 7px 14px;
+}
+.home .typing {
+  color: rgb(103, 152, 201);
+  letter-spacing: 0.2em;
+  font-size: 20px;
+  animation: 0.6s ease 0s infinite alternate none running blink;
+}
+.home .pillars {
+  display: flex;
+  flex-direction: column;
+}
+.home .pillars > div {
+  padding: clamp(22px, 2.5cqw, 36px);
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.home .pillars > div + div {
+  border-top: 1px solid var(--edge);
+}
+.home .pillars h3 {
+  margin: 12px 0px 8px;
+  font-size: 25px;
+}
+.home .pillars p {
+  color: rgb(66, 70, 75);
+}
+@container home (max-width: 1060px) {
+  .home .tile h3 {
+    padding: 24px 24px 14px;
+  }
+}
+@container home (max-width: 1060px) {
+  .home .well {
+    padding: 22px;
+  }
+}
+@container home (max-width: 1060px) {
+  .home .paper {
+    padding: 18px;
+  }
+}
+@container home (max-width: 899px) {
+  .home .tile {
+    grid-column: 1 / -1 !important;
+  }
+}
+@container home (max-width: 899px) {
+  .home .tile.soon h3 {
+    padding: 12px 0px 6px;
+  }
+}
+@container home (max-width: 899px) {
+  .home .tile.soon {
+    padding-left: 24px;
+  }
+}
+@container home (max-width: 899px) {
+  .home .well {
+    min-height: 238px;
+  }
+}
+@container home (max-width: 899px) {
+  .home .tile h3 {
+    font-size: 24px;
+  }
+}
+@container home (max-width: 899px) {
+  .home .ai {
+    grid-template-columns: 1fr;
+  }
+}
+@container home (max-width: 899px) {
+  .home .ind-log {
+    min-height: 460px;
+  }
+}
+@container home (max-width: 760px) {
+  .home .folios {
+    width: 180px;
+  }
+}
+@container home (max-width: 760px) {
+  .home .folios div {
+    font-size: 14px;
+    padding: 14px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .subtitle {
+    font-size: 17px;
+    margin-top: 17px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .tiles,
+  .home .ai {
+    margin-top: 32px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .tile h3 {
+    font-size: 21px;
+    padding: 23px 20px 6px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .well {
+    padding: 24px 17px;
+    min-height: 211px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .tile.soon {
+    display: block;
+    padding: 24px 21px 0px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .tile.soon h3 {
+    font-size: 23px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .folios {
+    margin: 24px auto 0px;
+    min-height: 105px;
+    width: 200px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .folios div {
+    height: 116px;
+    bottom: -20px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .between {
+    font-size: 15px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .stage {
+    font-size: 14px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .chathead {
+    padding: 14px;
+    gap: 6px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .chathead b {
+    font-size: 17px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .chathead span {
+    font-size: 12px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .ind-log {
+    padding: 16px;
+    min-height: 438px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .msg {
+    font-size: 15px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .pillars h3 {
+    font-size: 22px;
+  }
+}
+.home .ind-log {
+  overscroll-behavior: contain;
+}
+.home .ind-log:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -3px;
+}
+.home .ind-playback {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+@container home (max-width: 760px) {
+  .home .ind-log {
+    min-height: 435px;
+  }
+}
+.typing > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 24px;
+}
+.typing img {
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+.typing span {
+  font-size: 16px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+@keyframes appear {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes blink {
+  100% {
+    opacity: 0.3;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .msg {
+    animation: none;
+  }
+}

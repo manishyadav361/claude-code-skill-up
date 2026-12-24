@@ -9,7 +9,7 @@
     "start": "next start --port 3100",
     "typecheck": "next typegen && tsc --noEmit",
     "capture": "node scripts/capture.mjs",
-    "compare": "node scripts/compare.mjs"
+    "compare": "node scripts/compare.mjs && node scripts/timeline.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

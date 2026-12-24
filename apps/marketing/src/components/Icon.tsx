@@ -1,4 +1,8 @@
 const PATHS = {
+  check: "m4 12 5 5 11-11",
+  pause: "M8 5v14m8-14v14",
+  play: "M6 4l14 8-14 8Z",
+  restart: "M3 4v6h6M3 10a9 9 0 1 1 1 7",
   arrow: "M5 12h14M13 6l6 6-6 6",
   trend: "M5 19 19 5M6 5h13v13",
   shield: "M12 2C14 4 18 5 21 6v5c0 5-4 9-9 11-5-2-9-6-9-11V6c3-1 7-2 9-4ZM8 12l3 3 5-6",
