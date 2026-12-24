@@ -37,3 +37,16 @@ export const PhoneWidth: Story = {
 };
 export const TwentyPhotos: Story = { ...PhoneWidth, args: { count: 20, children: undefined } };
 export const OnePhoto: Story = { ...PhoneWidth, args: { count: 1, children: undefined } };
+export const Empty: Story = { ...PhoneWidth, args: { count: 0, children: undefined } };
+export const LongText: Story = {
+  ...PhoneWidth,
+  args: {
+    label: "Photos of the yellow canal house with a private deck, two balconies and a lake view",
+    count: 200,
+    children: (
+      <Button variant="secondary" size="sm" icon="photos">
+        All 200 photos
+      </Button>
+    ),
+  },
+};

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import {
@@ -211,6 +211,16 @@ test("a carousel stops at both ends", async () => {
   await userEvent.click(next);
   expect(screen.getByText("Photo 2 of 2")).toBeInTheDocument();
   expect(next).toHaveAttribute("aria-disabled", "true");
+});
+
+test("a carousel never plays by itself", () => {
+  vi.useFakeTimers();
+  renderPhotos(3);
+  act(() => {
+    vi.advanceTimersByTime(60_000);
+  });
+  expect(screen.getByText("Photo 1 of 3")).toBeInTheDocument();
+  vi.useRealTimers();
 });
 
 test("a carousel keeps hidden photos out of reach and loads only the next one early", async () => {
