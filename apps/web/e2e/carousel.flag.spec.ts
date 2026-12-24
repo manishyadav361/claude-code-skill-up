@@ -91,6 +91,27 @@ test("a finger swipes photos sideways and scrolls the page up and down", async (
   await expectPhoto(2);
 });
 
+test("two fingers zoom in on a photo", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Needs a touch screen");
+  const box = await carousel.boundingBox();
+  if (!box) throw new Error("The carousel is not on the page");
+  const touch = await page.context().newCDPSession(page);
+  // Real fingers: Chromium's synthesised pinch does nothing here, on any part of the page.
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const fingers = (apart: number) => [
+    { id: 0, x: x - apart, y },
+    { id: 1, x: x + apart, y },
+  ];
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: fingers(30) });
+  for (let step = 1; step <= 10; step++) {
+    const touchPoints = fingers(30 + step * 12);
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints });
+  }
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(() => page.evaluate(() => window.visualViewport?.scale)).toBeGreaterThan(1.5);
+  await expectPhoto(1);
+});
+
 test("nothing slides when reduced motion is on", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await carousel.getByRole("button", { name: "Show photo 2" }).click();

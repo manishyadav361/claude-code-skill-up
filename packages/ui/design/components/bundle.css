@@ -85,7 +85,7 @@ textarea.ty-field__input{resize:vertical;line-height:1.5}
 .ty-notice div>span{color:var(--text-primary)}
 .ty-notice--caution{background:var(--caution-soft);color:var(--caution-text)}
 .ty-notice--success{background:var(--success-soft);color:var(--success-text)}
-.ty-carousel{position:relative;height:256px;overflow:hidden;container-type:inline-size;border-radius:var(--radius-lg);background:var(--surface-sunken);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.ty-carousel{position:relative;height:256px;overflow:hidden;container-type:inline-size;border-radius:var(--radius-lg);background:var(--surface-sunken);cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .ty-carousel[data-dragging]{cursor:grabbing}
 .ty-carousel--single{cursor:auto}
 .ty-carousel__track{display:flex;gap:var(--space-2);height:100%;transform:translateX(calc(var(--at,0)*(-100% - var(--space-2)) + var(--drag,0px)));transition:transform var(--spring-time) var(--spring-ease)}
