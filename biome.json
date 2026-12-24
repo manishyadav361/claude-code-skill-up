@@ -8,6 +8,8 @@
       "!packages/ui/design",
       "!packages/ui/src/themes",
       "!.pr",
+      "!apps/marketing/.reference",
+      "!apps/marketing/public/reference",
       "!**/.next",
       "!**/.venv",
       "!**/.import_linter_cache",

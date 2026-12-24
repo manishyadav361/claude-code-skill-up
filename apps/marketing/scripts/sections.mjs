@@ -27,6 +27,6 @@ export const ALLOWED = 0.001;
  * Flaws of the original that the copy fixes. The same rule is applied to the original before it
  * is pictured, so everything around the fix is still compared. List each one in the README.
  */
-export const FIXES = `@media (max-width: 760px) {
+export const FIXES = `@container knIndividual (max-width: 760px) {
   #trust .trustcards > div > span { grid-row: 1 / 3; margin-bottom: 0 !important; }
 }`;
