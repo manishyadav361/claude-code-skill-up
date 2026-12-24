@@ -23,7 +23,7 @@ Learn from the pattern, never copy the brand. Their logos, colours, fonts, icons
 - **Lines before boxes:** separate things with a hairline or space. Use a bordered panel only when it can be acted on as a unit.
 - **Shape:** 8px controls, 12px photos and panels, 4px labels and pins.
 - **Depth:** only things that float have a shadow.
-- **Motion:** 150 to 200 ms, ease out. Nothing moves when reduced motion is on.
+- **Motion:** 150 to 200 ms, ease out. Things people push or drag may settle with a small bounce: `spring-ease` over `spring-time`. Nothing moves when reduced motion is on.
 
 ## Words
 

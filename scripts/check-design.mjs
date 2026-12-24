@@ -19,7 +19,7 @@ const EXCEPTIONS = [
     reason: "JPEG has no transparency, so photos get a white backing",
   },
   ...[
-    "home/components/PhotoGrid",
+    "home/components/AllPhotosDialog",
     "trips/components/CancelTrip",
     "hosting/components/CancelReservation",
   ].map((name) => ({

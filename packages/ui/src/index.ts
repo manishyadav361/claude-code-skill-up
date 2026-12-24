@@ -5,6 +5,7 @@ export { FilterButton, type FilterButtonProps } from "./components/FilterButton.
 export { Icon, type IconName, type IconProps } from "./components/Icon.tsx";
 export { MapPin, type MapPinProps } from "./components/MapPin.tsx";
 export { Notice, type NoticeProps } from "./components/Notice.tsx";
+export { PhotoCarousel, type PhotoCarouselProps } from "./components/PhotoCarousel.tsx";
 export {
   type PriceLine,
   PriceSummary,

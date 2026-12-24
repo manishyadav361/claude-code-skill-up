@@ -167,6 +167,8 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-full: 999px;
+  --spring-ease: linear(0, .04, .139, .269, .412, .551, .679, .788, .877, .946, .997, 1.031, 1.051, 1.061, 1.063, 1.06, 1.053, 1.045, 1.036, 1.027, 1.019, 1.012, 1.007, 1.003, 1, .998, .997, .996, .996, .996, 1);
+  --spring-time: 650ms;
   --font-body: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
 }
 

@@ -1,4 +1,5 @@
 export { BookingPanel } from "./components/BookingPanel.tsx";
+export { HomeCarousel } from "./components/HomeCarousel.tsx";
 export { HomeFacts } from "./components/HomeFacts.tsx";
 export { Initials } from "./components/Initials.tsx";
 export { LocationMap } from "./components/LocationMap.tsx";

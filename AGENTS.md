@@ -49,6 +49,7 @@ A hook tidies and checks changed files when Claude finishes. Fix what it hands b
 - **Shared UI comes from `@tarry/ui`.** Use purpose colours such as `bg-surface-raised`, never raw ones.
 - **Server code in a web feature** is exported from its `server.ts`, never its `index.ts`.
 - **Dates** are `YYYY-MM-DD` text. Use `apps/web/src/lib/dates.ts`, never a local-time `Date`.
+- **Feature flags** are read with `readFlags()` from `apps/web/src/lib/flags.ts`, and default to off.
 - **Money** arrives from the API with ready-made text. Show `amount.text`; never format or add it.
 - **Links in UI components:** pass `linkAs={AppLink}`, so moving between pages stays instant.
 - **User tokens:** call `getUserApi()` per request. Never store a token in a shared client.

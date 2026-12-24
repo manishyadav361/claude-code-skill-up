@@ -1,0 +1,13 @@
+<!-- @dsCard group="Stays" height=790 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap">
+<style>body{margin:0;padding:24px;background:var(--surface-page);color:var(--text-primary);font-family:var(--font-body)}#root{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;max-width:900px}figure{margin:0;width:340px;max-width:100%}figure.wide{width:100%}figcaption{margin-top:8px;font-size:13px;color:var(--text-secondary)}</style>
+<div id="root"></div>
+<script>
+var h=React.createElement,T=window.Tarry;
+var PHOTOS=["../../assets/photos/canal-house.jpg|Yellow house beside a canal", "../../assets/photos/living-room.jpg|Living room", "../../assets/photos/bedroom-balcony.jpg|Bedroom with a balcony", "../../assets/photos/attic-bedroom.jpg|Attic bedroom", "../../assets/photos/bedroom-lake.jpg|Bedroom facing the lake", "../../assets/photos/kitchen.jpg|Kitchen"];
+function show(note,wide,label,photos,start,all){return h("figure",{className:wide?"wide":""},h(T.PhotoCarousel,{label:label,photos:photos.join(";"),start:start,style:{height:wide?400:256}},h(T.Button,{variant:"secondary",size:"sm",icon:"photos"},all)),h("figcaption",null,note))}
+ReactDOM.createRoot(document.getElementById("root")).render(h(React.Fragment,null,
+show("Wide: arrows, dots or dragging",true,"Photos of the canal house",PHOTOS,0,"All 6 photos"),
+show("Phone width: swipe or use the dots",false,"Three photos of the canal house",PHOTOS.slice(0,3),0,"All 3 photos"),
+show("20 photos: a smaller dot means there are more that way",false,"Twenty photos",PHOTOS.concat(PHOTOS,PHOTOS,PHOTOS).slice(0,20),8,"All 20 photos")));
+</script>

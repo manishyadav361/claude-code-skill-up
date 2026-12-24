@@ -23,11 +23,13 @@ Change behaviour, and this changes with it: the `update-feature-map` skill expla
 | Booking status | `bookings.status`       | held, requested, confirmed, declined, expired, cancelled by guest or host |
 | Booking style  | Each home               | Books at once, or the host answers first                                  |
 | Settings       | [Platform](platform.md) | Addresses, database, environment                                          |
+| Feature flags  | [Below](#feature-flags) | On, off                                                                   |
 | Theme          | Device, or `data-theme` | Light, dark                                                               |
 
 ## Feature flags
 
-There are none yet. Add a row for each new one.
+Read in one place, [flags.ts](../../apps/web/src/lib/flags.ts), from the web app's settings. Changing one needs a restart, not a new build. Browser tests ending in `.flag.spec.ts` run with every flag on.
 
-| Flag | Default | On  | Off | Owner | Remove when |
-| ---- | ------- | --- | --- | ----- | ----------- |
+| Flag                                            | Default | On                             | Off                                                                | Owner | Remove when                                                                |
+| ----------------------------------------------- | ------- | ------------------------------ | ------------------------------------------------------------------ | ----- | -------------------------------------------------------------------------- |
+| `enableImageCarousel` (`ENABLE_IMAGE_CAROUSEL`) | Off     | A home's photos are a carousel | A home's photos are a grid of five, or one photo when it has fewer | Web   | The carousel has been on for everyone for a month. Then delete `PhotoGrid` |

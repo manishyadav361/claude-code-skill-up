@@ -14,3 +14,5 @@ export interface MapPinProps { x: number; y: number; price?: string; label?: str
 export interface PriceSummaryProps { lines: string; total: string; totalLabel?: string }
 export interface StatusLabelProps { tone?: "neutral" | "success" | "caution" | "info" | "danger"; children?: any }
 export interface NoticeProps { title: string; tone?: "info" | "caution" | "success"; icon?: IconName; children?: any }
+/** photos: "source|description" pairs separated by ";". children: one small button, bottom right. */
+export interface PhotoCarouselProps { photos: string; label: string; start?: number; children?: any }
