@@ -48,11 +48,20 @@ async function marquee(browser, address) {
       const style = getComputedStyle(element);
       return `${style.animationDuration} ${style.animationTimingFunction} ${style.animationIterationCount} ${element.scrollWidth}px ${style.animationPlayState}`;
     });
-  const moving = await read();
+  // Settings alone can look right while nothing moves, so the position is sampled too.
+  const travel = async () => {
+    const x = () =>
+      strip.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m41);
+    const before = await x();
+    await page.waitForTimeout(500);
+    const distance = (await x()) - before;
+    return distance < -1 ? "moving left" : distance > 1 ? "moving right" : "still";
+  };
+  const moving = `${await read()} ${await travel()}`;
   const box = await page.locator("#trust .clip").boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForTimeout(100);
-  const result = `${moving}, pointed at: ${await read()}`;
+  const result = `${moving}, pointed at: ${await read()} ${await travel()}`;
   await page.close();
   return result;
 }

@@ -24,3 +24,8 @@ a {
 main {
   min-height: 60vh;
 }
+
+/* Switched-off links have no address, but look as the original's links do. */
+a[aria-disabled="true"] {
+  cursor: pointer;
+}

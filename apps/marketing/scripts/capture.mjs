@@ -10,6 +10,17 @@ const pictures = resolve(app, ".reference");
 mkdirSync(assets, { recursive: true });
 mkdirSync(pictures, { recursive: true });
 
+// The page names the files to fetch, so only its own hosts are allowed, without redirects.
+const HOSTS = [new URL(SOURCE).hostname, "framerusercontent.com"];
+async function download(page, url) {
+  if (url.startsWith("data:")) return Buffer.from(url.split(",")[1], "base64");
+  const { protocol, hostname } = new URL(url);
+  if (protocol !== "https:" || !HOSTS.includes(hostname)) throw new Error(`Not fetched: ${url}`);
+  const response = await page.request.get(url, { maxRedirects: 0 });
+  if (!response.ok()) throw new Error(`Not fetched: ${response.status()} ${url}`);
+  return response.body();
+}
+
 const browser = await openBrowser();
 const page = await openPage(browser, SOURCE, 1440);
 
@@ -34,10 +45,8 @@ const saved = new Map();
 let css = "";
 for (const { family, weight, style, range, url } of wanted) {
   if (!saved.has(url)) {
-    const response = await page.request.get(url);
-    if (!response.ok()) throw new Error(`Font not fetched: ${response.status()} ${url}`);
     const name = `font-${saved.size}.woff2`;
-    writeFileSync(resolve(assets, name), await response.body());
+    writeFileSync(resolve(assets, name), await download(page, url));
     saved.set(url, name);
   }
   css += `@font-face { font-family: "${family}"; font-weight: ${weight}; font-style: ${style}; src: url("${saved.get(url)}") format("woff2");${range ? ` unicode-range: ${range};` : ""} }\n`;
@@ -45,24 +54,27 @@ for (const { family, weight, style, range, url } of wanted) {
 writeFileSync(resolve(assets, "fonts.css"), css);
 
 const logo = await page.locator("header:visible img").first().getAttribute("src");
-const data = logo.startsWith("data:")
-  ? Buffer.from(logo.split(",")[1], "base64")
-  : await (await page.request.get(logo)).body();
-writeFileSync(resolve(assets, "logo.png"), data);
+writeFileSync(resolve(assets, "logo.png"), await download(page, logo));
 // Artwork the sections use as it is.
 const star = await page.locator(".sparkle img").first().getAttribute("src");
-writeFileSync(resolve(assets, "star.png"), Buffer.from(star.split(",")[1], "base64"));
-const markup = (selector) =>
-  page.locator(selector).evaluateAll((found) => found.map((node) => node.outerHTML).join(""));
-writeFileSync(resolve(assets, "graph.svg"), await markup(".graph svg"));
-writeFileSync(resolve(assets, "platforms.svg"), await markup(".platformRow svg"));
+writeFileSync(resolve(assets, "star.png"), await download(page, star));
+// The drawings are put into our page as markup, so anything that could run is refused.
+async function drawing(selector) {
+  const svg = await page
+    .locator(selector)
+    .evaluateAll((found) => found.map((node) => node.outerHTML).join(""));
+  if (/<(script|foreignObject|iframe)|\son\w+\s*=|javascript:/i.test(svg))
+    throw new Error(`Active content in ${selector}`);
+  return svg;
+}
+writeFileSync(resolve(assets, "graph.svg"), await drawing(".graph svg"));
+writeFileSync(resolve(assets, "platforms.svg"), await drawing(".platformRow svg"));
 // The fund partners' logos, in the order the original shows them.
 const logos = await page
   .locator("#trust .strip > img")
   .evaluateAll((images) => images.map((image) => image.src));
 for (const [index, source] of logos.entries()) {
-  const bytes = Buffer.from(source.split(",")[1], "base64");
-  writeFileSync(resolve(assets, `partner-${index}.webp`), bytes);
+  writeFileSync(resolve(assets, `partner-${index}.webp`), await download(page, source));
 }
 await page.close();
 

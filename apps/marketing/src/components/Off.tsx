@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
  */
 export function Off({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <a className={className} href="#top" aria-disabled="true">
+    // biome-ignore lint/a11y/useValidAnchor: without an address it cannot be followed.
+    <a className={className} aria-disabled="true">
       {children}
     </a>
   );
