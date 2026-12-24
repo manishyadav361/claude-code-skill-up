@@ -83,7 +83,11 @@ for (let index = 0; index < length; index++) {
 console.log(
   `${failed ? "FAIL" : "pass"} demo timeline: ${length - failed} of ${length} steps match`,
 );
-const same = logos[0] === logos[1];
+// Matching is not enough: both could fail alike. The strip must move, and stop when pointed at.
+const same =
+  logos[0] === logos[1] &&
+  logos[0].includes("running moving left, pointed at:") &&
+  logos[0].endsWith("paused still");
 console.log(
   `${same ? "pass" : "FAIL"} partner logos: ${same ? logos[0] : `original ${logos[0]}; ours ${logos[1]}`}`,
 );
