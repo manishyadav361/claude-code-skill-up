@@ -41,6 +41,7 @@ A hook tidies and checks changed files when Claude finishes. Fix what it hands b
 ## Rules
 
 - **Originality:** our own name, copy, layouts, icons and images. Do not reproduce another product's.
+  The one exception is `apps/marketing`, a private copy made with the owner's permission: see its README.
 - **Business rules live in the API.** The web app never calculates prices, availability or permissions.
 - **Types come from `@tarry/api-client`.** Do not write API types by hand.
 - **API modules** are `router → service → repository`. Modules do not import each other's internals.

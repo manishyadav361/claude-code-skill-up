@@ -1,0 +1,62 @@
+// Freezes the original: its fonts, logo and a picture of each section. Nothing here is committed.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { openBrowser, openPage, shoot } from "./browser.mjs";
+import { SECTIONS, SOURCE, WIDTHS } from "./sections.mjs";
+
+const app = resolve(import.meta.dirname, "..");
+const assets = resolve(app, "public/reference");
+const pictures = resolve(app, ".reference");
+mkdirSync(assets, { recursive: true });
+mkdirSync(pictures, { recursive: true });
+
+const browser = await openBrowser();
+const page = await openPage(browser, SOURCE, 1440);
+
+const faces = await page.evaluate(() =>
+  [...document.styleSheets]
+    .flatMap((sheet) => [...sheet.cssRules])
+    .filter((rule) => rule instanceof CSSFontFaceRule)
+    .map((rule) => ({
+      family: rule.style.getPropertyValue("font-family").replaceAll('"', ""),
+      weight: rule.style.getPropertyValue("font-weight") || "400",
+      style: rule.style.getPropertyValue("font-style") || "normal",
+      range: rule.style.getPropertyValue("unicode-range"),
+      url: rule.style.getPropertyValue("src").match(/url\("?([^")]+)/)?.[1],
+    })),
+);
+// Only the faces the pages use.
+const wanted = faces.filter(
+  (face) =>
+    face.url && face.style === "normal" && /^(Inter|Cabinet Grotesk)( \w+)?$/.test(face.family),
+);
+const saved = new Map();
+let css = "";
+for (const { family, weight, style, range, url } of wanted) {
+  if (!saved.has(url)) {
+    const response = await page.request.get(url);
+    if (!response.ok()) throw new Error(`Font not fetched: ${response.status()} ${url}`);
+    const name = `font-${saved.size}.woff2`;
+    writeFileSync(resolve(assets, name), await response.body());
+    saved.set(url, name);
+  }
+  css += `@font-face { font-family: "${family}"; font-weight: ${weight}; font-style: ${style}; src: url("${saved.get(url)}") format("woff2");${range ? ` unicode-range: ${range};` : ""} }\n`;
+}
+writeFileSync(resolve(assets, "fonts.css"), css);
+
+const logo = await page.locator("header:visible img").first().getAttribute("src");
+const data = logo.startsWith("data:")
+  ? Buffer.from(logo.split(",")[1], "base64")
+  : await (await page.request.get(logo)).body();
+writeFileSync(resolve(assets, "logo.png"), data);
+await page.close();
+
+for (const width of WIDTHS) {
+  const view = await openPage(browser, SOURCE, width);
+  for (const section of SECTIONS) {
+    writeFileSync(resolve(pictures, `${section}-${width}.png`), await shoot(view, section));
+  }
+  await view.close();
+}
+await browser.close();
+console.log(`Saved ${saved.size} fonts, the logo and ${SECTIONS.length * WIDTHS.length} pictures`);
