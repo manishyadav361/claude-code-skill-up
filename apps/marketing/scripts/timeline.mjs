@@ -37,7 +37,28 @@ async function play(browser, address) {
   return steps;
 }
 
+/** How the partner logos move, and whether pointing at them stops them. */
+async function marquee(browser, address) {
+  const page = await openPage(browser, address, 1440, "no-preference");
+  const strip = page.locator("#trust .strip");
+  // A moving strip is never "stable", so Playwright's own scrolling and hovering would wait for ever.
+  await strip.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const read = () =>
+    strip.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return `${style.animationDuration} ${style.animationTimingFunction} ${style.animationIterationCount} ${element.scrollWidth}px ${style.animationPlayState}`;
+    });
+  const moving = await read();
+  const box = await page.locator("#trust .clip").boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(100);
+  const result = `${moving}, pointed at: ${await read()}`;
+  await page.close();
+  return result;
+}
+
 const browser = await openBrowser();
+const logos = [await marquee(browser, SOURCE), await marquee(browser, url)];
 const [theirs, ours] = [await play(browser, SOURCE), await play(browser, url)];
 await browser.close();
 
@@ -53,4 +74,8 @@ for (let index = 0; index < length; index++) {
 console.log(
   `${failed ? "FAIL" : "pass"} demo timeline: ${length - failed} of ${length} steps match`,
 );
-process.exit(failed ? 1 : 0);
+const same = logos[0] === logos[1];
+console.log(
+  `${same ? "pass" : "FAIL"} partner logos: ${same ? logos[0] : `original ${logos[0]}; ours ${logos[1]}`}`,
+);
+process.exit(failed || !same ? 1 : 0);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useMotion } from "../lib/useMotion";
 import { Icon } from "./Icon";
 
 type Step = { key: string; kind: "me" | "bot" | "ok" | "typing"; text?: string };
@@ -57,21 +58,13 @@ function Star({ size }: { size: number }) {
 
 function Chat() {
   // Without motion the whole conversation is shown, and there is nothing to pause.
-  const [plays, setPlays] = useState(false);
+  const plays = useMotion();
   const [step, setStep] = useState(0);
   const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(false);
   const log = useRef<HTMLDivElement>(null);
   const last = STEPS.length - 1;
   const ended = step === last;
-
-  useEffect(() => {
-    const query = matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setPlays(!query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
 
   useEffect(() => {
     if (!log.current) return;

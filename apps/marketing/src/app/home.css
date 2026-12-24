@@ -729,11 +729,6 @@
   }
 }
 @container home (max-width: 560px) {
-  .home .block {
-    padding: 62px 0px;
-  }
-}
-@container home (max-width: 560px) {
   .home .calculator {
     padding: 15px;
     margin-top: 30px;
@@ -1375,5 +1370,300 @@
 @media (prefers-reduced-motion: reduce) {
   .home .msg {
     animation: none;
+  }
+}
+
+/* Trust, the closing sign-up and the questions. */
+.badge {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: #f0f6fa;
+  color: #6798c9;
+}
+.home summary:focus-visible {
+  outline: 3px solid rgb(93 150 216);
+  outline-offset: 3px;
+}
+.home .trustcards,
+.home .questions {
+  margin-top: clamp(36px, 4.5cqw, 60px);
+}
+.home .trustcards > div {
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  background: white;
+  overflow: hidden;
+}
+.home .trustcards p {
+  color: rgb(66, 70, 75);
+}
+.home .trustcards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.home .trustcards > div {
+  padding: 30px;
+}
+.home .trustcards svg {
+  color: rgb(92, 144, 197);
+  stroke-width: 1.5;
+}
+.home .trustcards h3 {
+  margin: 21px 0px 8px;
+}
+.home .partners {
+  margin-top: 70px;
+}
+.home .partners .kicker {
+  justify-content: center;
+}
+.home .clip {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, black 9%, black 91%, transparent);
+}
+.home .strip {
+  display: flex;
+  width: max-content;
+  animation: 42s linear 0s infinite normal none running scroll-along;
+}
+.home .strip:hover {
+  animation-play-state: paused;
+}
+.home .strip img {
+  width: clamp(108px, 14cqw, 182px);
+  height: auto;
+  object-fit: contain;
+}
+.home .closing {
+  background: rgb(9, 11, 13);
+  color: white;
+  text-align: center;
+  padding-block: clamp(75px, 9cqw, 148px);
+}
+.home .closing h2 {
+  font-size: clamp(41px, 6cqw, 93px);
+}
+.home .closing em {
+  color: rgb(156, 195, 239);
+}
+.home .closing .btn {
+  background: white;
+  color: black;
+  margin: 36px auto 0px;
+  min-width: 148px;
+}
+.home .closing .btn:hover {
+  background: rgb(223, 236, 252);
+}
+.home .closing p {
+  font-size: 16px;
+  margin-top: 23px;
+  color: rgb(213, 214, 215);
+}
+.home .closing a.signIn {
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.home .ind-faq h2 {
+  font-size: clamp(36px, 4.2cqw, 64px);
+}
+.home .questions {
+  max-width: 880px;
+  margin-inline: auto;
+}
+.home details {
+  border-top: 1px solid var(--edge);
+}
+.home details:last-child {
+  border-bottom: 1px solid var(--edge);
+}
+.home summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 23px 0px;
+  list-style: none;
+  cursor: pointer;
+}
+.home summary::-webkit-details-marker {
+  display: none;
+}
+.home summary::after {
+  content: "+";
+  font-size: 26px;
+  font-weight: 500;
+}
+.home details[open] summary::after {
+  content: "−";
+}
+.home details p {
+  padding: 0px 6% 25px 0px;
+  color: rgb(67, 69, 73);
+  line-height: 1.58;
+}
+@container home (max-width: 1060px) {
+  .home .trustcards > div {
+    padding: 24px;
+  }
+}
+@container home (max-width: 899px) {
+  .home .trustcards {
+    gap: 12px;
+  }
+}
+@container home (max-width: 899px) {
+  .home .trustcards h3 {
+    font-size: 21px;
+  }
+}
+@container home (max-width: 899px) {
+  .home .trustcards p {
+    font-size: 16px;
+  }
+}
+@container home (max-width: 899px) {
+  .home .trustcards > div {
+    padding: 19px;
+  }
+}
+@container home (max-width: 760px) {
+  .home .trustcards {
+    grid-template-columns: 1fr;
+  }
+}
+@container home (max-width: 760px) {
+  .home .trustcards > div {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 18px;
+    padding: 24px;
+  }
+}
+@container home (max-width: 760px) {
+  .home .trustcards h3 {
+    margin: 0px 0px 4px;
+  }
+}
+@container home (max-width: 760px) {
+  .home .trustcards svg {
+    grid-row: 1 / 3;
+    width: 29px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .ind-faq h2 {
+    font-size: clamp(33px, 9cqw, 47px);
+  }
+}
+@container home (max-width: 560px) {
+  .home .questions,
+  .home .trustcards {
+    margin-top: 32px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .partners {
+    margin-top: 43px;
+  }
+}
+@container home (max-width: 560px) {
+  .home .closing h2 {
+    font-size: 10cqw;
+  }
+}
+@container home (max-width: 560px) {
+  .home summary {
+    font-size: 18px;
+    gap: 14px;
+    padding: 18px 0px;
+  }
+}
+@container home (max-width: 560px) {
+  .home details p {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .strip {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .strip img {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .strip img:nth-child(n + 19) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .clip {
+    mask-image: none;
+  }
+}
+.home .strip img {
+  flex-shrink: 0;
+}
+.home .partners.static .strip {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  animation: auto ease 0s 1 normal none running none;
+}
+.home .partners.static .strip img {
+  width: 100%;
+}
+.home .partners.static .clip {
+  mask-image: none;
+}
+.home .strip .repeat {
+  display: contents;
+}
+.home .strip:hover {
+  animation-play-state: paused;
+}
+@container home (max-width: 560px) {
+  .home .partners.static .strip {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .strip .repeat {
+    display: none;
+  }
+}
+@keyframes scroll-along {
+  100% {
+    transform: translateX(-50%);
+  }
+}
+/* A fix the original does not have: on phones the icon sits beside both lines. */
+@media (max-width: 760px) {
+  .home .trustcards > div > .badge {
+    grid-row: 1 / 3;
+    margin-bottom: 0;
+  }
+}
+/* Last, as in the original, so that it also wins over the closing section's padding. */
+@container home (max-width: 560px) {
+  .home .block {
+    padding: 62px 0;
   }
 }

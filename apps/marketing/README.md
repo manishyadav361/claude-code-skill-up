@@ -5,7 +5,12 @@ It is separate from Tarry and does not use `@tarry/ui`.
 
 - **Keep it private.** Sign-in and sign-up links are switched off, and search engines are told to stay away. Do not deploy it publicly.
 - **The original's fonts, logo and pictures are never committed.** The capture script fetches them.
-- Built so far: header, hero, return calculator, invest cards, chat demo and footer of the individuals home page.
+- Built: the whole individuals home page. Its inner pages are not built.
+
+## Where it differs from the original
+
+- On phones, each trust card's icon sits beside its title and text. The original squeezes the title into a narrow column.
+- Sign-in, sign-up and links to pages not built go nowhere.
 
 ## Match it
 

@@ -56,6 +56,14 @@ const markup = (selector) =>
   page.locator(selector).evaluateAll((found) => found.map((node) => node.outerHTML).join(""));
 writeFileSync(resolve(assets, "graph.svg"), await markup(".graph svg"));
 writeFileSync(resolve(assets, "platforms.svg"), await markup(".platformRow svg"));
+// The fund partners' logos, in the order the original shows them.
+const logos = await page
+  .locator("#trust .strip > img")
+  .evaluateAll((images) => images.map((image) => image.src));
+for (const [index, source] of logos.entries()) {
+  const bytes = Buffer.from(source.split(",")[1], "base64");
+  writeFileSync(resolve(assets, `partner-${index}.webp`), bytes);
+}
 await page.close();
 
 for (const width of WIDTHS) {
