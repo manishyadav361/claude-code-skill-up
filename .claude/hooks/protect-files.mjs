@@ -1,5 +1,7 @@
 // Stops edits to files that are generated or copied from Claude's design system.
 // Used as a PreToolUse hook for Edit and Write. Exit code 2 refuses the edit and shows the reason.
+// It guards the editing tools only: a shell command can still write these paths, and CI catches the drift.
+// sync-design copies the design files with its own step; if that step uses Edit or Write, this hook refuses it.
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 

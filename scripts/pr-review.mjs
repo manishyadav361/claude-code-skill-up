@@ -270,7 +270,10 @@ function readThreads(repo, number) {
 }
 
 function readPr(number) {
-  const repo = JSON.parse(run(["repo", "view", "--json", "nameWithOwner"])).nameWithOwner;
+  // `gh repo view` uses GraphQL, which cloud sessions cannot reach, so read the remote instead.
+  const remote = execFileSync("git", ["remote", "get-url", "origin"], { encoding: "utf8" }).trim();
+  const repo = remote.match(/github\.com[:/](.+?)(?:\.git)?$/)?.[1];
+  if (!repo) throw new Error(`Cannot read owner/repo from origin: ${remote}`);
   const pr = api(`repos/${repo}/pulls/${number}`);
   const { me, threads } = readThreads(repo, number);
   const reviews = pages(`repos/${repo}/pulls/${number}/reviews?per_page=100`);

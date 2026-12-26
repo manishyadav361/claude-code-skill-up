@@ -13,6 +13,6 @@ const steps = [
 for (const [command, args, cwd] of steps) {
   const { status, error } = spawnSync(command, args, { cwd, stdio: "ignore", timeout: 300_000 });
   if (status !== 0 || error) {
-    console.error(`Setup step failed: ${command} ${args.join(" ")}. Run it by hand.`);
+    console.log(`Setup step failed: ${command} ${args.join(" ")}. Run it by hand.`);
   }
 }
