@@ -233,26 +233,47 @@ const api = (path, method = "GET", body) =>
   );
 const pages = (path) => JSON.parse(run(["api", path, "--paginate", "--slurp"])).flat();
 
-const THREADS = `query($owner: String!, $repo: String!, $number: Int!) {
-  viewer { login }
-  repository(owner: $owner, name: $repo) { pullRequest(number: $number) {
-    reviewThreads(first: 100) { pageInfo { hasNextPage } nodes {
-      id isResolved path line
-      comments(first: 100) { pageInfo { hasNextPage } nodes { databaseId body author { login } } }
-    } } } } }`;
+/**
+ * Line comment threads from REST, with resolved state from the cloud route.
+ * GraphQL is blocked in cloud sessions, so this groups replies under their first comment.
+ */
+export function threadNodes(comments, resolvedThreads) {
+  const resolved = new Set(
+    resolvedThreads.filter(({ resolved }) => resolved).flatMap(({ comment_ids }) => comment_ids),
+  );
+  const roots = comments.filter(({ in_reply_to_id }) => !in_reply_to_id);
+  return roots.map((root) => {
+    const replies = comments
+      .filter(({ in_reply_to_id }) => in_reply_to_id === root.id)
+      .sort((x, y) => x.id - y.id);
+    const all = [root, ...replies].map((c) => ({
+      databaseId: c.id,
+      body: c.body,
+      author: { login: c.user?.login ?? null },
+    }));
+    return {
+      id: String(root.id),
+      isResolved: resolved.has(root.id),
+      path: root.path,
+      line: root.line ?? null,
+      comments: { pageInfo: { hasNextPage: false }, nodes: all },
+    };
+  });
+}
 
 function readThreads(repo, number) {
-  const [owner, name] = repo.split("/");
-  const variables = { owner, repo: name, number };
-  const { data } = api("graphql", "POST", { query: THREADS, variables });
-  const { nodes, pageInfo } = data.repository.pullRequest.reviewThreads;
-  if (pageInfo.hasNextPage) throw new Error("Over 100 comment threads. Look at this one by hand");
-  const me = data.viewer.login;
+  const me = api("user").login;
+  const comments = pages(`repos/${repo}/pulls/${number}/comments?per_page=100`);
+  const resolvedThreads = pages(`repos/${repo}/pulls/${number}/ccr/review_threads`);
+  const nodes = threadNodes(comments, resolvedThreads);
   return { me, threads: describeThreads(nodes, me) };
 }
 
 function readPr(number) {
-  const repo = JSON.parse(run(["repo", "view", "--json", "nameWithOwner"])).nameWithOwner;
+  // `gh repo view` uses GraphQL, which cloud sessions cannot reach, so read the remote instead.
+  const remote = execFileSync("git", ["remote", "get-url", "origin"], { encoding: "utf8" }).trim();
+  const repo = remote.match(/github\.com[:/](.+?)(?:\.git)?$/)?.[1];
+  if (!repo) throw new Error(`Cannot read owner/repo from origin: ${remote}`);
   const pr = api(`repos/${repo}/pulls/${number}`);
   const { me, threads } = readThreads(repo, number);
   const reviews = pages(`repos/${repo}/pulls/${number}/reviews?per_page=100`);
@@ -345,8 +366,7 @@ function main() {
     console.log("Sent");
   } else if (command === "resolve") {
     checkResolvable(thread());
-    const query = `mutation($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }`;
-    api("graphql", "POST", { query, variables: { id: threadId } });
+    api(`repos/${pr.repo}/pulls/${number}/ccr/comments/${thread().commentId}/resolve`, "POST");
     console.log("Resolved");
   } else if (command === "merge") {
     sameHead();

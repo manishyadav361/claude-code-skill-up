@@ -11,6 +11,7 @@ import {
   readLastReview,
   reviewBody,
   summarizeChecks,
+  threadNodes,
 } from "./pr-review.mjs";
 
 const DIFF = `diff --git a/app/homes.py b/app/homes.py
@@ -269,4 +270,39 @@ test("each kind of reply takes only its own marker", () => {
   assert.throws(() => checkSeen("reply", time), /--seen/);
   assert.throws(() => checkSeen("answer", "5035483009"), /--seen/);
   assert.throws(() => checkSeen("answer", undefined), /--seen/);
+});
+
+test("groups replies under their first comment, with resolved state from the cloud route", () => {
+  const comments = [
+    {
+      id: 11,
+      in_reply_to_id: undefined,
+      path: "a.ts",
+      line: 4,
+      body: "first",
+      user: { login: "bot" },
+    },
+    { id: 13, in_reply_to_id: 11, body: "later", user: { login: "me" } },
+    {
+      id: 12,
+      in_reply_to_id: undefined,
+      path: "b.ts",
+      line: 9,
+      body: "two",
+      user: { login: "bot" },
+    },
+  ];
+  const nodes = threadNodes(comments, [
+    { resolved: true, comment_ids: [11, 13] },
+    { resolved: false, comment_ids: [12] },
+  ]);
+  assert.equal(nodes.length, 2);
+  assert.equal(nodes[0].id, "11");
+  assert.equal(nodes[0].isResolved, true);
+  assert.deepEqual(
+    nodes[0].comments.nodes.map(({ databaseId }) => databaseId),
+    [11, 13],
+  );
+  assert.equal(nodes[1].isResolved, false);
+  assert.equal(nodes[1].path, "b.ts");
 });
